@@ -428,6 +428,18 @@ namespace AccelByte
 		UGCUpdateContentNotFoundException = 772603,
 		UGCDeleteContentNotFoundException = 772702,
 		UGCGetContentPreviewNotFoundException = 773702,
+		//
+		//Challenge Error Code List
+		//
+		ChallengeUserRewardRetentionExpired = 99005,
+		// The cycle cannot be recovered, or there is no held streak to restart
+		ChallengeRecoveryNotAvailable = 99006,
+		ChallengeRecoveryInsufficientBalance = 99007,
+		ChallengeRecoveryInProgress = 99008,
+		ChallengeRecoveryUnavailable = 99009,
+		// A statistic grant of the reward has an unknown outcome; regrant it with ConfirmAmbiguous
+		ChallengeRewardGrantOutcomeUnknown = 99010,
+		ChallengeRewardClaimInProgress = 99013,
 	};
 
 	class ACCELBYTEUE4SDK_API ErrorMessages

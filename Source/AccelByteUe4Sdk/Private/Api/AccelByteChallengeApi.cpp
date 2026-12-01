@@ -227,6 +227,71 @@ FAccelByteTaskWPtr Challenge::ClaimReward(FAccelByteModelsChallengeRewardClaimRe
 	return HttpClient.ApiRequest(TEXT("POST"), Url, {}, Request, OnSuccess, OnError);
 }
 
+FAccelByteTaskWPtr Challenge::ClaimReward(FAccelByteModelsChallengeRewardClaimRequest const& Request
+	, THandler<TArray<FAccelByteModelsChallengeReward>> const& OnSuccess
+	, FCustomErrorHandler const& OnError)
+{
+	FReport::Log(FString(__FUNCTION__));
+
+	if (Request.RewardIDs.Num() < 1)
+	{
+		OnError.ExecuteIfBound(static_cast<int32>(ErrorCodes::InvalidRequest), TEXT("RewardIDs cannot be empty."), FJsonObject{});
+		return nullptr;
+	}
+
+	const FString Url = FString::Printf(TEXT("%s/v1/public/namespaces/%s/users/me/rewards/claim")
+		, *SettingsRef.ChallengeServerUrl
+		, *FGenericPlatformHttp::UrlEncode(CredentialsRef->GetNamespace()));
+
+	return HttpClient.ApiRequest(TEXT("POST"), Url, {}, Request, OnSuccess, OnError);
+}
+
+FAccelByteTaskWPtr Challenge::RecoverCycle(FString const& ChallengeCode
+	, FDateTime const& CycleStart
+	, THandler<FAccelByteModelsChallengeRecoverCycleResponse> const& OnSuccess
+	, FErrorHandler const& OnError)
+{
+	FReport::Log(FString(__FUNCTION__));
+
+	if (ChallengeCode.IsEmpty())
+	{
+		OnError.ExecuteIfBound(static_cast<int32>(ErrorCodes::InvalidRequest), TEXT("ChallengeCode cannot be empty."));
+		return nullptr;
+	}
+
+	// RFC 3339 in UTC without fractional seconds, the same form the progress response lists.
+	// Only digits, '-', ':', 'T' and 'Z', all valid in a path segment, so it is not percent-encoded.
+	const FString CycleStartString = CycleStart.ToString(TEXT("%Y-%m-%dT%H:%M:%SZ"));
+
+	const FString Url = FString::Printf(TEXT("%s/v1/public/namespaces/%s/users/me/challenges/%s/cycles/%s/recover")
+		, *SettingsRef.ChallengeServerUrl
+		, *FGenericPlatformHttp::UrlEncode(CredentialsRef->GetNamespace())
+		, *FGenericPlatformHttp::UrlEncode(ChallengeCode)
+		, *CycleStartString);
+
+	return HttpClient.ApiRequest(TEXT("POST"), Url, {}, FString(), OnSuccess, OnError);
+}
+
+FAccelByteTaskWPtr Challenge::RestartStreak(FString const& ChallengeCode
+	, THandler<FAccelByteModelsChallengeStreakRestartResponse> const& OnSuccess
+	, FErrorHandler const& OnError)
+{
+	FReport::Log(FString(__FUNCTION__));
+
+	if (ChallengeCode.IsEmpty())
+	{
+		OnError.ExecuteIfBound(static_cast<int32>(ErrorCodes::InvalidRequest), TEXT("ChallengeCode cannot be empty."));
+		return nullptr;
+	}
+
+	const FString Url = FString::Printf(TEXT("%s/v1/public/namespaces/%s/users/me/challenges/%s/streak-restart")
+		, *SettingsRef.ChallengeServerUrl
+		, *FGenericPlatformHttp::UrlEncode(CredentialsRef->GetNamespace())
+		, *FGenericPlatformHttp::UrlEncode(ChallengeCode));
+
+	return HttpClient.ApiRequest(TEXT("POST"), Url, {}, FString(), OnSuccess, OnError);
+}
+
 FAccelByteTaskWPtr Challenge::EvaluateChallengeProgress(FVoidHandler const& OnSuccess
 	, FErrorHandler const& OnError)
 {

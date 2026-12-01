@@ -20,6 +20,10 @@ DECLARE_DYNAMIC_DELEGATE_OneParam(FDModelsChallengeGetRewardStatusResponse, FAcc
 
 DECLARE_DYNAMIC_DELEGATE_OneParam(FDModelsChallengeRewardsResponse, TArray<FAccelByteModelsChallengeReward>, Response);
 
+DECLARE_DYNAMIC_DELEGATE_OneParam(FDModelsChallengeRecoverCycleResponse, FAccelByteModelsChallengeRecoverCycleResponse, Response);
+
+DECLARE_DYNAMIC_DELEGATE_OneParam(FDModelsChallengeStreakRestartResponse, FAccelByteModelsChallengeStreakRestartResponse, Response);
+
 #pragma endregion
 
 UCLASS(BlueprintType, Blueprintable)
@@ -91,6 +95,21 @@ public:
 	void ClaimReward(
 		FAccelByteModelsChallengeRewardClaimRequest const& Request,
 		FDModelsChallengeRewardsResponse const& OnSuccess,
+		FDErrorHandler const& OnError
+	);
+
+	UFUNCTION(BlueprintCallable, Category = "AccelByte | Challenge | Api")
+	void RecoverCycle(
+		FString const& ChallengeCode,
+		FDateTime const& CycleStart,
+		FDModelsChallengeRecoverCycleResponse const& OnSuccess,
+		FDErrorHandler const& OnError
+	);
+
+	UFUNCTION(BlueprintCallable, Category = "AccelByte | Challenge | Api")
+	void RestartStreak(
+		FString const& ChallengeCode,
+		FDModelsChallengeStreakRestartResponse const& OnSuccess,
 		FDErrorHandler const& OnError
 	);
 

@@ -156,7 +156,54 @@ public:
 	FAccelByteTaskWPtr ClaimReward(FAccelByteModelsChallengeRewardClaimRequest const& Request
 		, THandler<TArray<FAccelByteModelsChallengeReward>> const& OnSuccess
 		, FErrorHandler const& OnError);
-	
+
+	/**
+	 * @brief Send a request to claim rewards, with the error body passed to the error delegate.
+	 * When only some rewards are granted the request fails with HTTP 422; convert the error object
+	 * into FAccelByteModelsChallengePartialClaimError to read the granted and failed rewards.
+	 *
+	 * @param Request Structure containing IDs of rewards to claim
+	 * @param OnSuccess Delegate executed when every reward is granted
+	 * @param OnError Delegate executed when request fails, with the error body
+	 *
+	 * @return AccelByteTask object to track and cancel the ongoing API operation.
+	 */
+	FAccelByteTaskWPtr ClaimReward(FAccelByteModelsChallengeRewardClaimRequest const& Request
+		, THandler<TArray<FAccelByteModelsChallengeReward>> const& OnSuccess
+		, FCustomErrorHandler const& OnError);
+
+	/**
+	 * @brief Send a request to recover a missed cycle of a challenge. The cost is taken from the
+	 * challenge config in the challenge's recovery currency, and the rewards of the cycle are granted at once.
+	 * A cycle that cannot be recovered fails with ErrorCodes::ChallengeRecoveryNotAvailable.
+	 *
+	 * @param ChallengeCode String code of the challenge
+	 * @param CycleStart Start of the missed cycle, as listed in the Cycles of the progress response
+	 * @param OnSuccess Delegate executed when request succeeds, with the granted rewards
+	 * @param OnError Delegate executed when request fails
+	 *
+	 * @return AccelByteTask object to track and cancel the ongoing API operation.
+	 */
+	FAccelByteTaskWPtr RecoverCycle(FString const& ChallengeCode
+		, FDateTime const& CycleStart
+		, THandler<FAccelByteModelsChallengeRecoverCycleResponse> const& OnSuccess
+		, FErrorHandler const& OnError);
+
+	/**
+	 * @brief Send a request to start a held streak over. A streak break that can still be recovered
+	 * is held; this ends the hold as a new run whose Day 1 is the held cycle.
+	 * Without a held break it fails with ErrorCodes::ChallengeRecoveryNotAvailable.
+	 *
+	 * @param ChallengeCode String code of the streak challenge
+	 * @param OnSuccess Delegate executed when request succeeds
+	 * @param OnError Delegate executed when request fails
+	 *
+	 * @return AccelByteTask object to track and cancel the ongoing API operation.
+	 */
+	FAccelByteTaskWPtr RestartStreak(FString const& ChallengeCode
+		, THandler<FAccelByteModelsChallengeStreakRestartResponse> const& OnSuccess
+		, FErrorHandler const& OnError);
+
 	/**
 	 * @brief Send a request to attempt to evaluate current progress toward all active challenges
 	 *

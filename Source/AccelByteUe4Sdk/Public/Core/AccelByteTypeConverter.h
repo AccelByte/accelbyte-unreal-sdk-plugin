@@ -64,6 +64,7 @@ public:
 		}
 
 		HandleUnidentifiedEnum(JsonObject, OutStructType::StaticStruct());
+		RemoveEmptyDateTimeValues(JsonObject, OutStructType::StaticStruct());
 
 		if (!FJsonObjectConverter::JsonObjectToUStruct(JsonObject.ToSharedRef(), OutStruct, 0, 0))
 		{
@@ -89,6 +90,7 @@ public:
 		for (const auto& Value : JsonArray)
 		{
 			HandleUnidentifiedEnum(Value->AsObject(), OutStructType::StaticStruct());
+			RemoveEmptyDateTimeValues(Value->AsObject(), OutStructType::StaticStruct());
 		}
 
 		if (!FJsonObjectConverter::JsonArrayToUStruct(JsonArray, OutStructArray, 0, 0))
@@ -97,6 +99,58 @@ public:
 			return false;
 		}
 		return true;
+	}
+
+	// UE's converter fails the whole struct on an empty date string. Drop such values, in nested structs and arrays
+	// of structs (not bare date arrays or maps), so the FDateTime keeps its default instead (e.g. a challenge
+	// progress period while a streak break is held).
+	static void RemoveEmptyDateTimeValues(TSharedPtr<FJsonObject> const& JsonObject, UStruct const* Definition)
+	{
+		if (!JsonObject.IsValid() || Definition == nullptr)
+		{
+			return;
+		}
+
+		for (TFieldIterator<FProperty> PropertyIt(Definition); PropertyIt; ++PropertyIt)
+		{
+			FProperty* Property = *PropertyIt;
+			const TSharedPtr<FJsonValue> JsonValue = JsonObject->TryGetField(Property->GetName());
+			if (!JsonValue.IsValid() || JsonValue->IsNull())
+			{
+				continue;
+			}
+
+			if (FStructProperty* StructProperty = CastField<FStructProperty>(Property))
+			{
+				if (StructProperty->Struct == TBaseStructure<FDateTime>::Get())
+				{
+					FString DateString;
+					if (JsonValue->Type == EJson::String && JsonValue->TryGetString(DateString) && DateString.IsEmpty())
+					{
+						JsonObject->RemoveField(Property->GetName());
+					}
+				}
+				else if (JsonValue->Type == EJson::Object)
+				{
+					RemoveEmptyDateTimeValues(JsonValue->AsObject(), StructProperty->Struct);
+				}
+			}
+			else if (FArrayProperty* ArrayProperty = CastField<FArrayProperty>(Property))
+			{
+				FStructProperty* InnerStructProperty = CastField<FStructProperty>(ArrayProperty->Inner);
+				if (InnerStructProperty == nullptr || JsonValue->Type != EJson::Array)
+				{
+					continue;
+				}
+				for (TSharedPtr<FJsonValue> const& Item : JsonValue->AsArray())
+				{
+					if (Item.IsValid() && Item->Type == EJson::Object)
+					{
+						RemoveEmptyDateTimeValues(Item->AsObject(), InnerStructProperty->Struct);
+					}
+				}
+			}
+		}
 	}
 
 	static void HandleUnidentifiedEnum(TSharedPtr<FJsonObject> const& JsonObject, UStruct const* Definition)

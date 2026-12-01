@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [standard-version] for commit guidelines.
 
+## [28.13.0] (2026-12-01)
+
+
+### Features
+
+* **challenge:** per-player start, streak track, cycle states, missed-cycle recovery, streak restart, auto-claim and server support endpoints (AAX-3998) 
+
+
+### Bug Fixes
+
+* **challenge:** send GetFailedGrants offset and limit as 64-bit values (AAX-3998) 
+* **http:** pass the whole error body to FCustomErrorHandler, not only the OAuth fields (AAX-3998) 
+* **json:** keep an empty date string from failing the whole response parse (AAX-3998) 
+
+
+### Documentations
+
+* **json:** say which nesting the empty-date pre-pass covers (AAX-3998) 
+
 ## [28.12.0] (2026-11-16)
 
 

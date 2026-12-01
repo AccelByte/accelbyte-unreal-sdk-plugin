@@ -115,6 +115,21 @@ public:
 	FAccelByteTaskWPtr ClaimReward(FAccelByteModelsChallengeRewardClaimUserRequest const& Request
 		, THandler<TArray<FAccelByteModelsChallengeReward>> const& OnSuccess
 		, FErrorHandler const& OnError);
+
+	/**
+	 * @brief Send a request to claim rewards for a user, with the error body passed to the error delegate.
+	 * When only some rewards are granted the request fails with HTTP 422; convert the error object
+	 * into FAccelByteModelsChallengePartialClaimError to read the granted and failed rewards.
+	 *
+	 * @param Request Structure containing UserID and IDs of rewards to claim
+	 * @param OnSuccess Delegate executed when every reward is granted
+	 * @param OnError Delegate executed when request fails, with the error body
+	 *
+	 * @return AccelByteTask object to track and cancel the ongoing API operation.
+	 */
+	FAccelByteTaskWPtr ClaimReward(FAccelByteModelsChallengeRewardClaimUserRequest const& Request
+		, THandler<TArray<FAccelByteModelsChallengeReward>> const& OnSuccess
+		, FCustomErrorHandler const& OnError);
 	
 	/**
 	 * @brief Send a request to claim rewards for multiple users
@@ -127,6 +142,79 @@ public:
 	 */
 	FAccelByteTaskWPtr ClaimReward(TArray<FAccelByteModelsChallengeRewardClaimUserRequest> const& Request
 		, THandler<TArray<FAccelByteModelsChallengeRewardClaimUserResponse>> const& OnSuccess
+		, FErrorHandler const& OnError);
+
+	/**
+	 * @brief Send a request to list the rewards of the namespace whose grant failed and are still owed (GRANT_FAILED),
+	 * oldest update first. Needs ADMIN:NAMESPACE:{namespace}:CHALLENGE:REWARD [READ].
+	 *
+	 * @param OnSuccess Delegate executed when request succeeds
+	 * @param OnError Delegate executed when request fails
+	 * @param UserId Only the rewards of this user, empty for every user
+	 * @param ChallengeCode Only the rewards of this challenge, empty for every challenge
+	 * @param Ambiguous Set to true for only the statistic grants of unknown outcome, false for only the others
+	 * @param Offset Number of rewards to skip, defaults to 0
+	 * @param Limit Number of rewards to return, 1 to 100, defaults to 20
+	 *
+	 * @return AccelByteTask object to track and cancel the ongoing API operation.
+	 */
+	FAccelByteTaskWPtr GetFailedGrants(THandler<FAccelByteModelsChallengeListFailedGrantsResponse> const& OnSuccess
+		, FErrorHandler const& OnError
+		, FString const& UserId = TEXT("")
+		, FString const& ChallengeCode = TEXT("")
+		, TOptional<bool> Ambiguous = {}
+		, uint64 Offset = 0
+		, uint64 Limit = 20);
+
+	/**
+	 * @brief Send a request to grant the failed rewards of a user again. Needs ADMIN:NAMESPACE:{namespace}:CHALLENGE:REWARD [UPDATE].
+	 * When any reward is not granted the request fails with HTTP 422; convert the error object
+	 * into FAccelByteModelsChallengePartialClaimError to read the granted and failed rewards.
+	 *
+	 * @param UserId ID of the user the rewards belong to
+	 * @param Request IDs of the rewards to grant again
+	 * @param OnSuccess Delegate executed when every reward is granted
+	 * @param OnError Delegate executed when request fails, with the error body
+	 *
+	 * @return AccelByteTask object to track and cancel the ongoing API operation.
+	 */
+	FAccelByteTaskWPtr RegrantUserRewards(FString const& UserId
+		, FAccelByteModelsChallengeRegrantRewardsRequest const& Request
+		, THandler<FAccelByteModelsChallengeRegrantRewardsResponse> const& OnSuccess
+		, FCustomErrorHandler const& OnError);
+
+	/**
+	 * @brief Send a request to set failed rewards of a user to VOIDED without granting them: they are no longer owed.
+	 * Rewards that cannot be resolved are listed in the response with a reason. Needs ADMIN:NAMESPACE:{namespace}:CHALLENGE:REWARD [UPDATE].
+	 *
+	 * @param UserId ID of the user the rewards belong to
+	 * @param Request IDs of the rewards to resolve and why
+	 * @param OnSuccess Delegate executed when request succeeds
+	 * @param OnError Delegate executed when request fails
+	 *
+	 * @return AccelByteTask object to track and cancel the ongoing API operation.
+	 */
+	FAccelByteTaskWPtr ResolveUserFailedGrants(FString const& UserId
+		, FAccelByteModelsChallengeResolveFailedGrantsRequest const& Request
+		, THandler<FAccelByteModelsChallengeResolveFailedGrantsResponse> const& OnSuccess
+		, FErrorHandler const& OnError);
+
+	/**
+	 * @brief Send a request to set the streak of a player in a streak challenge, and clear a held break.
+	 * Needs ADMIN:NAMESPACE:{namespace}:CHALLENGE:PROGRESSION [UPDATE].
+	 *
+	 * @param UserId ID of the player
+	 * @param ChallengeCode Code of the streak challenge
+	 * @param Request The streak to set and why
+	 * @param OnSuccess Delegate executed when request succeeds, with the player's state before and after the fix
+	 * @param OnError Delegate executed when request fails
+	 *
+	 * @return AccelByteTask object to track and cancel the ongoing API operation.
+	 */
+	FAccelByteTaskWPtr FixUserStreak(FString const& UserId
+		, FString const& ChallengeCode
+		, FAccelByteModelsChallengeFixStreakRequest const& Request
+		, THandler<FAccelByteModelsChallengeFixStreakResponse> const& OnSuccess
 		, FErrorHandler const& OnError);
 
 private:

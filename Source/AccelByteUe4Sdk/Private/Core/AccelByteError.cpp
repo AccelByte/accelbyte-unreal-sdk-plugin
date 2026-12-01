@@ -564,9 +564,17 @@ namespace AccelByte
 		{
 			TSharedPtr<FJsonObject> JsonObject = MakeShareable(new FJsonObject);
 			TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Response->GetContentAsString());
-			if (FJsonSerializer::Deserialize(Reader, JsonObject) && JsonObject.Get()->HasField(TEXT("messageVariables")))
-			{				
-				OutErrorObject.SetObjectField(TEXT("messageVariables"), JsonObject.Get()->TryGetField(TEXT("messageVariables"))->AsObject());
+			if (FJsonSerializer::Deserialize(Reader, JsonObject) && JsonObject.IsValid())
+			{
+				// Pass the rest of the error body through (e.g. messageVariables, a partial claim's granted and failed rewards);
+				// the fields set above keep their values
+				for (auto const& Field : JsonObject->Values)
+				{
+					if (!OutErrorObject.HasField(Field.Key))
+					{
+						OutErrorObject.SetField(Field.Key, Field.Value);
+					}
+				}
 			}
 		}
 
