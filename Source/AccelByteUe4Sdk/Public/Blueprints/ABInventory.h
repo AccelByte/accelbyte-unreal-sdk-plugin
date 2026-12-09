@@ -32,6 +32,8 @@ DECLARE_DYNAMIC_DELEGATE_OneParam(FDModelsDeleteUserItemsResponses, TArray<FAcce
 
 DECLARE_DYNAMIC_DELEGATE_OneParam(FDModelsMoveUserItemsBetweenInventoriesResponse, FAccelByteModelsMoveUserItemsBetweenInventoriesResponse, Response);
 
+DECLARE_DYNAMIC_DELEGATE_OneParam(FDModelsBulkConsumeUserItemsResponses, TArray<FAccelByteModelsBulkConsumeUserItemsResponse>, Response);
+
 #pragma endregion
 
 UCLASS(BlueprintType, Blueprintable)
@@ -131,6 +133,13 @@ public:
 	void ConsumeUserInventoryItem(FString const& InventoryId,
 		FAccelByteModelsConsumeUserItemsRequest const& ConsumedItemsRequest,
 		FDModelsUserItemResponse const& OnSuccess,
+		FDErrorHandler const& OnError
+	);
+
+	UFUNCTION(BlueprintCallable, Category = "AccelByte | Inventory | Api")
+	void BulkConsumeUserInventoryItems(FString const& InventoryId,
+		TArray<FAccelByteModelsBulkConsumeUserItemsRequest> const& ConsumedItemsRequest,
+		FDModelsBulkConsumeUserItemsResponses const& OnSuccess,
 		FDErrorHandler const& OnError
 	);
 

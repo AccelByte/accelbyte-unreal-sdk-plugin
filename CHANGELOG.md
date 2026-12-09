@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file. See [standard-version] for commit guidelines.
 
+## [28.14.0] (2026-12-09)
+
+
+### Features
+
+* **inventory:** add bulk consume user item API (AAX-3602) 
+* **inventory:** send transactionId and return the consumed item from bulk consume (AAX-3602) 
+* **user:** send optional Steam appId on platform login, link, simultaneous login and token refresh (AAX-3502) 
+* **user:** support PKCE code_verifier on Discord platform link and login (AAX-3627) 
+
+
+### Bug Fixes
+
+* **gameTelemetry:** empty the cached event string under EventPtrArrayLock to stop a heap-corrupting race with AppendEventToCache (AAX-3714) 
+* **gameTelemetry:** on shutdown, write queued events whose background cache write has not run instead of dropping them 
+* **instance:** update clients created before an environment switch when the environment actually changes: client credentials, device ID, QoS cache (AAX-3806) 
+* **inventory:** address PR review - surface serialization failure, pin omit-empty flags, document retry risk (AAX-3602) 
+* **user:** lock the device identity that an environment switch now rewrites (AAX-3806) 
+
+
+### Documentations
+
+* **inventory:** bulk consume Item - check Success first, item is also returned on a resend (AAX-3602) 
+
 ## [28.13.0] (2026-12-01)
 
 

@@ -76,6 +76,25 @@ User::~User()
 {
 }
 
+void User::SetDeviceIdentity(FString const& InDeviceId, FString const& InMacAddress)
+{
+	FWriteScopeLock WriteLock(DeviceIdentityMtx);
+	DeviceId = InDeviceId;
+	MacAddress = InMacAddress;
+}
+
+FString User::GetLoginDeviceId() const
+{
+	FReadScopeLock ReadLock(DeviceIdentityMtx);
+	return DeviceId;
+}
+
+FString User::GetLoginMacAddress() const
+{
+	FReadScopeLock ReadLock(DeviceIdentityMtx);
+	return MacAddress;
+}
+
 static FString SearchStrings[] =
 {
 	TEXT(""),
@@ -164,7 +183,7 @@ FAccelByteTaskWPtr User::LoginWithUsername(FString const& Username
 		, OnError
 		, SettingsRef.IamServerUrl
 		, {}
-		, DeviceId);
+		, GetLoginDeviceId());
 }
 
 FAccelByteTaskWPtr User::LoginWithUsernameV3(FString const& Username
@@ -230,7 +249,7 @@ FAccelByteTaskWPtr User::LoginWithUsernameV3(FString const& Username
 		, bRememberMe
 		, SettingsRef.IamServerUrl
 		, {}
-		, DeviceId);
+		, GetLoginDeviceId());
 }
 
 FAccelByteTaskWPtr User::LoginWithUsernameV4(FString const& Username
@@ -287,7 +306,7 @@ FAccelByteTaskWPtr User::LoginWithUsernameV4(FString const& Username
 		, bRememberMe
 		, SettingsRef.IamServerUrl
 		, {}
-		, DeviceId);
+		, GetLoginDeviceId());
 }
 
 FAccelByteTaskWPtr User::LoginWithDeviceId(FVoidHandler const& OnSuccess
@@ -328,7 +347,7 @@ FAccelByteTaskWPtr User::LoginWithDeviceId(FVoidHandler const& OnSuccess
 		, SettingsRef.IamServerUrl
 		, bCreateHeadless
 		, {}
-		, DeviceId);
+		, GetLoginDeviceId());
 }
 
 FAccelByteTaskWPtr User::LoginWithDeviceIdV4(THandler<FAccelByteModelsLoginQueueTicketInfo> const& OnSuccess
@@ -364,7 +383,7 @@ FAccelByteTaskWPtr User::LoginWithDeviceIdV4(THandler<FAccelByteModelsLoginQueue
 		, SettingsRef.IamServerUrl
 		, bCreateHeadless
 		, {}
-		, DeviceId);
+		, GetLoginDeviceId());
 }
 	
 FAccelByteTaskWPtr User::LoginWithOtherPlatform(EAccelBytePlatformType PlatformType
@@ -452,8 +471,8 @@ FAccelByteTaskWPtr User::LoginWithOtherPlatformId(FString const& PlatformId
 		, SettingsRef.IamServerUrl
 		, {} //AdditionalHeaders
 		, OptionalParams
-		, MacAddress
-		, DeviceId);
+		, GetLoginMacAddress()
+		, GetLoginDeviceId());
 }
 
 FAccelByteTaskWPtr User::LoginWithOtherPlatformV4(EAccelBytePlatformType PlatformType
@@ -526,7 +545,7 @@ FAccelByteTaskWPtr User::LoginWithOtherPlatformIdV4(FString const& PlatformId
 		, SettingsRef.IamServerUrl
 		, {} //AdditionalHeaders 
 		, OptionalParams
-		, DeviceId);
+		, GetLoginDeviceId());
 }
 
 FAccelByteTaskWPtr User::LoginWithSimultaneousPlatform(EAccelBytePlatformType NativePlatform
@@ -614,7 +633,7 @@ FAccelByteTaskWPtr User::LoginWithSimultaneousPlatform(FString const& NativePlat
 			})
 		, SettingsRef.IamServerUrl
 		, {}
-		, DeviceId
+		, GetLoginDeviceId()
 		, OptionalParams);
 }
 
@@ -710,7 +729,7 @@ FAccelByteTaskWPtr User::LoginWithSimultaneousPlatformV4(FString const& NativePl
 			})
 		, SettingsRef.IamServerUrl
 		, {}
-		, DeviceId
+		, GetLoginDeviceId()
 		, OptionalParams);
 }
 
@@ -744,7 +763,7 @@ FAccelByteTaskWPtr User::VerifyLoginWithNewDevice2FAEnabled(FString const& MfaTo
 		, bRememberDevice
 		, SettingsRef.IamServerUrl
 		, {}
-		, DeviceId);
+		, GetLoginDeviceId());
 }
 
 FAccelByteTaskWPtr User::VerifyLoginWithNewDevice2FAEnabledV4(FString const& MfaToken
@@ -784,7 +803,7 @@ FAccelByteTaskWPtr User::VerifyLoginWithNewDevice2FAEnabledV4(FString const& Mfa
 		, bRememberDevice
 		, SettingsRef.IamServerUrl
 		, {}
-		, DeviceId);
+		, GetLoginDeviceId());
 }
 
 FAccelByteTaskWPtr User::LoginWithLauncher(FVoidHandler const& OnSuccess
@@ -1071,7 +1090,7 @@ FAccelByteTaskWPtr User::TryRelogin(FString const& PlatformUserID
 					return;
 				}
 
-				const auto Decoded = FAccelByteUtilities::XOR(Pair.Value, UserPtr->DeviceId);
+				const auto Decoded = FAccelByteUtilities::XOR(Pair.Value, UserPtr->GetLoginDeviceId());
 				FRefreshInfo RefreshInfo;
 				if (!FAccelByteJsonConverter::JsonObjectStringToUStruct<FRefreshInfo>(Decoded, &RefreshInfo))
 				{
@@ -1119,7 +1138,7 @@ FAccelByteTaskWPtr User::TryReloginV4(FString const& PlatformUserID
 					return;
 				}
 
-				auto Decoded = FAccelByteUtilities::XOR(Pair.Value, UserPtr->DeviceId);
+				auto Decoded = FAccelByteUtilities::XOR(Pair.Value, UserPtr->GetLoginDeviceId());
 				FRefreshInfo RefreshInfo;
 				if (!FAccelByteJsonConverter::JsonObjectStringToUStruct<FRefreshInfo>(Decoded, &RefreshInfo))
 				{
@@ -1360,7 +1379,7 @@ FAccelByteTaskWPtr User::ClaimAccessToken(FString const& LoginTicket
 		, OnError
 		, SettingsRef.IamServerUrl
 		, {}
-		, DeviceId);
+		, GetLoginDeviceId());
 }
 
 #pragma endregion /Login Methods
@@ -1447,7 +1466,7 @@ void User::SaveCachedTokenToLocalDataStorage(FString const& CachedTokenKey
 	FString SerializedInfo;
 	FJsonObjectConverter::UStructToJsonObjectString(Info, SerializedInfo);
 
-	auto XorInfo = FAccelByteUtilities::XOR(SerializedInfo, DeviceId);
+	auto XorInfo = FAccelByteUtilities::XOR(SerializedInfo, GetLoginDeviceId());
 	UserWPtr UserWeak = AsShared();
 	IAccelByteUe4SdkModuleInterface::Get().GetLocalDataStorage()->SaveItem(CachedTokenKey
 		, XorInfo
@@ -2967,7 +2986,7 @@ FAccelByteTaskWPtr User::VerifyToken(FVoidHandler const& OnSuccess
 		, OnError
 		, SettingsRef.IamServerUrl
 		, {}
-		, DeviceId);
+		, GetLoginDeviceId());
 }
 
 FAccelByteTaskWPtr User::GetUserInformation(FString const& UserId
@@ -3036,7 +3055,7 @@ FAccelByteTaskWPtr User::GenerateGameToken(FString const& Code
 		, OnError
 		, SettingsRef.IamServerUrl
 		, {}
-		, DeviceId);
+		, GetLoginDeviceId());
 }
 
 FAccelByteTaskWPtr User::GenerateGameTokenV4(FString const& Code
@@ -3068,7 +3087,7 @@ FAccelByteTaskWPtr User::GenerateGameTokenV4(FString const& Code
 		, OnError
 		, SettingsRef.IamServerUrl
 		, {}
-		, DeviceId);
+		, GetLoginDeviceId());
 }
 
 FAccelByteTaskWPtr User::GenerateCodeForPublisherTokenExchange(FString const& PublisherClientID

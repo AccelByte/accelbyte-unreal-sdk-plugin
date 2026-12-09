@@ -308,8 +308,16 @@ void GameTelemetry::SendProtectedEvents(TArray<TelemetryBodyPtr> const& Events
 	if (ShuttingDown)
 	{
 		// A request sent here can't be confirmed, and the HTTP scheduler's own shutdown usually cancels it before it connects.
-		// With the cache on the batch is already on disk, so leave it there for the next login to deliver once.
-		if (!bCacheEvent && CredentialsRef->IsSessionValid())
+		// With the cache on, leave the batch on disk for the next login to deliver once. The background write of the
+		// newest events may not have run yet, so write them here; AppendEventToCache skips events already cached.
+		if (bCacheEvent)
+		{
+			for (TelemetryBodyPtr const& Event : Events)
+			{
+				AppendEventToCache(Event);
+			}
+		}
+		else if (CredentialsRef->IsSessionValid())
 		{
 			HttpClient.ApiRequest(TEXT("POST"), Url, {}, Content, Headers, FVoidHandler{}, FErrorHandler{});
 		}
@@ -387,6 +395,11 @@ void GameTelemetry::AppendEventToCache(TelemetryBodyPtr Telemetry)
 		return;
 	}
 	FScopeLock ScopeLock(&EventPtrArrayLock);
+	// Shutdown may write an event whose background write is still pending, so the second write must be a no-op
+	if (EventPtrArray.Contains(Telemetry))
+	{
+		return;
+	}
 	int AddedIndex = EventPtrArray.Add(Telemetry);
 	
 	//Mimicking GameTelemetry::JobArrayQueueAsJsonString

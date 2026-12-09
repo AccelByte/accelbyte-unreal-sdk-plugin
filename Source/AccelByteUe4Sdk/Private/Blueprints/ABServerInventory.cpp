@@ -201,6 +201,29 @@ void UABServerInventory::ConsumeInventoryItem(FString const& UserId
 			}));
 }
 
+void UABServerInventory::BulkConsumeInventoryItems(FString const& UserId
+	, FString const& InventoryId
+	, TArray<FAccelByteModelsBulkConsumeUserItemsRequest> const& ConsumedItemsRequest
+	, FDModelsBulkConsumeInventoryItemsResponses const& OnSuccess
+	, FDErrorHandler const& OnError)
+{
+	ApiClientPtr->ServerInventory.BulkConsumeInventoryItems(
+		UserId,
+		InventoryId,
+		ConsumedItemsRequest,
+		THandler<TArray<FAccelByteModelsBulkConsumeUserItemsResponse>>::CreateLambda(
+			[OnSuccess](TArray<FAccelByteModelsBulkConsumeUserItemsResponse> const& Response)
+			{
+				OnSuccess.ExecuteIfBound(Response);
+			}
+		),
+		FErrorHandler::CreateLambda(
+			[OnError](int Code, FString const& Message)
+			{
+				OnError.ExecuteIfBound(Code, Message);
+			}));
+}
+
 void UABServerInventory::BulkUpdateInventoryItems(FString const& UserId
 	, FString const& InventoryId
 	, TArray<FAccelByteModelsUpdateInventoryItemRequest> const& UpdatedItemsRequest

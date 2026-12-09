@@ -502,6 +502,60 @@ struct ACCELBYTEUE4SDK_API FAccelByteModelsConsumeUserItemsRequest
 };
 
 USTRUCT(BlueprintType)
+struct ACCELBYTEUE4SDK_API FAccelByteModelsBulkConsumeUserItemsRequest
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Inventory | Models | Bulk Consume User Items")
+	int32 Qty{0};
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Inventory | Models | Bulk Consume User Items")
+	FString SlotId{}; // Not Mandatory. When empty, the oldest matching item with enough Qty is consumed.
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Inventory | Models | Bulk Consume User Items")
+	FString SourceItemId{};
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Inventory | Models | Bulk Consume User Items")
+	// Not Mandatory. Selected item id for OPTIONBOX items; max 1 entry, and Qty must be 1 when set. Those rules are
+	// enforced by the service per entry, not validated here -- see the BulkConsume function docs for why.
+	TArray<FString> Options{};
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Inventory | Models | Bulk Consume User Items")
+	// Not Mandatory. The service consumes an entry only once per TransactionId, so resending it is safe. When empty,
+	// the SDK generates one per call. Must be unique within a request.
+	FString TransactionId{};
+};
+
+/**
+ * @brief Result for a single entry of a bulk consume request.
+ *
+ * The bulk consume endpoint processes each item independently and answers HTTP 200 even when
+ * some entries fail, so inspect Success on every entry rather than assuming the whole call succeeded.
+ */
+USTRUCT(BlueprintType)
+struct ACCELBYTEUE4SDK_API FAccelByteModelsBulkConsumeUserItemsResponse
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Inventory | Models | Bulk Consume User Items")
+	FAccelByteModelsUpdateUserInventoryItemErrorDetails ErrorDetails{}; // It will be blank if Success = true
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Inventory | Models | Bulk Consume User Items")
+	// Check Success first. On success this is the item's current state (Qty left, 0 when fully consumed), also on a
+	// resent TransactionId. Empty (blank Id) when the entry failed, or when a resend finds the item already removed.
+	FAccelByteModelsUserItemResponse Item{};
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Inventory | Models | Bulk Consume User Items")
+	FString SlotId{}; // Echoes the request SlotId, empty if it was not provided
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Inventory | Models | Bulk Consume User Items")
+	FString SourceItemId{};
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Inventory | Models | Bulk Consume User Items")
+	bool Success{};
+};
+
+USTRUCT(BlueprintType)
 struct ACCELBYTEUE4SDK_API FAccelByteModelsCreateInventoryRequest
 {
 	GENERATED_BODY()

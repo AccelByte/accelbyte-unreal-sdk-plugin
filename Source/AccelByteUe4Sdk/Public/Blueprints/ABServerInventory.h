@@ -20,6 +20,8 @@ DECLARE_DYNAMIC_DELEGATE_OneParam(FDModelsUpdateAllInventoriesResponse, TArray<F
 
 DECLARE_DYNAMIC_DELEGATE_OneParam(FDModelsSaveInventoryItemsResponses, TArray<FAccelByteModelsBulkSaveInventoryItems>, Response);
 
+DECLARE_DYNAMIC_DELEGATE_OneParam(FDModelsBulkConsumeInventoryItemsResponses, TArray<FAccelByteModelsBulkConsumeUserItemsResponse>, Response);
+
 #pragma endregion
 
 UCLASS(Blueprintable, BlueprintType)
@@ -96,6 +98,13 @@ public:
 		, FString const& InventoryId
 		, FAccelByteModelsConsumeUserItemsRequest const& ConsumedItemsRequest
 		, FDModelsUserItemResponse const& OnSuccess
+		, FDErrorHandler const& OnError);
+
+	UFUNCTION(BlueprintCallable, Category = "AccelByte | Server | Inventory | Api")
+	void BulkConsumeInventoryItems(FString const& UserId
+		, FString const& InventoryId
+		, TArray<FAccelByteModelsBulkConsumeUserItemsRequest> const& ConsumedItemsRequest
+		, FDModelsBulkConsumeInventoryItemsResponses const& OnSuccess
 		, FDErrorHandler const& OnError);
 
 	UFUNCTION(BlueprintCallable, Category = "AccelByte | Server | Inventory | Api")

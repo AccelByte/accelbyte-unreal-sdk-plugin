@@ -333,6 +333,42 @@ public:
 		return true;
 	}
 	/**
+	 * @brief Convert array of UStructs into JSON array string, omitting fields left empty.
+	 *
+	 * Behaves like UStructArrayToJsonObjectString, except each element drops its empty strings, arrays and
+	 * objects, so optional fields the caller never set are absent from the payload instead of being sent as
+	 * empty values. Zero valued numbers are preserved, so a required numeric field set to 0 still reaches the
+	 * server. Returns false if any element fails to serialize, in which case OutString is not usable.
+	 *
+	 * @param Objects List of UStruct objects.
+	 * @param OutString Output string.
+	 */
+	template<typename ObjectType>
+	static bool UStructArrayToJsonObjectStringOmitEmptyFields(TArray<ObjectType> const& Objects
+		, FString& OutString)
+	{
+		TArray<TSharedPtr<FJsonValue>> JsonArray;
+		JsonArray.Reserve(Objects.Num());
+		for (ObjectType const& Item : Objects)
+		{
+			TSharedPtr<FJsonObject> JsonObject = FJsonObjectConverter::UStructToJsonObject(Item);
+			if (!JsonObject.IsValid())
+			{
+				return false;
+			}
+			// Flags are passed explicitly rather than relying on RemoveEmptyFieldsFromJson's defaults, so a
+			// change to those defaults cannot silently alter what this serializer omits.
+			RemoveEmptyFieldsFromJson(JsonObject
+				, FieldRemovalFlagObjects | FieldRemovalFlagStrings | FieldRemovalFlagArrays | FieldRemovalFlagNested);
+			JsonArray.Add(MakeShared<FJsonValueObject>(JsonObject));
+		}
+
+		OutString.Reset();
+		TSharedRef<TJsonWriter<>> const Writer = TJsonWriterFactory<>::Create(&OutString);
+		return FJsonSerializer::Serialize(JsonArray, Writer);
+	}
+
+	/**
 	 * @brief Generate a new team Id for player session.
 	 * 
 	 * @return String of team id with UUID format.

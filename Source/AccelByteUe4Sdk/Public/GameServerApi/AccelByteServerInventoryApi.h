@@ -199,6 +199,39 @@ public:
 		, FErrorHandler const& OnError);
 
 	/**
+	 * @brief Consume multiple different items from a single user's inventory in one request.
+	 *
+	 * Each entry is processed independently. The service answers HTTP 200 even when some entries fail,
+	 * so OnSuccess also fires for partial failures. Inspect Success on every element of the result and
+	 * read ErrorDetails on the ones reporting false.
+	 *
+	 * Consumed items are not rolled back when a later entry fails. The service consumes an entry only once per
+	 * TransactionId, and the SDK generates one for every entry left without it, so the HTTP layer's automatic
+	 * retries (connection failure, 429, 449, 500, 502, 503 and 504) cannot consume an entry twice. Generated ids are
+	 * new on every call: to resend a batch yourself, for instance after a timeout, set TransactionId on each entry
+	 * and reuse the same values.
+	 *
+	 * @param UserId The ID of the inventory owner.
+	 * @param InventoryId The ID of the user's inventory.
+	 * @param ConsumedItemsRequest A request containing the items to consume. Each entry requires SourceItemId and a
+	 *        Qty of at least 1. SlotId is optional; when left empty it is omitted from the request and the
+	 *        service consumes the oldest matching item with enough Qty.
+	 *        Options carries the selected item id for OPTIONBOX items, accepts at most one entry, and requires Qty to be 1.
+	 *        TransactionId is optional and must be unique within the request.
+	 * @param OnSuccess A delegate executed when the request succeeds. The result is a TArray of
+	 *        FAccelByteModelsBulkConsumeUserItemsResponse holding one entry per requested item, in request order.
+	 *        Check Success on each entry before reading Item, which holds the item's state after consumption.
+	 * @param OnError A delegate executed when the request fails as a whole, for instance on a malformed request.
+	 *
+	 * @return An AccelByteTask object to track and cancel the ongoing API operation.
+	 */
+	FAccelByteTaskWPtr BulkConsumeInventoryItems(FString const& UserId
+		, FString const& InventoryId
+		, TArray<FAccelByteModelsBulkConsumeUserItemsRequest> const& ConsumedItemsRequest
+		, THandler<TArray<FAccelByteModelsBulkConsumeUserItemsResponse>> const& OnSuccess
+		, FErrorHandler const& OnError);
+
+	/**
 	 * @brief Bulk update a user's inventory items.
 	 *
 	 * @param UserId The ID of the inventory owner.

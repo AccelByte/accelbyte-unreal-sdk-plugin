@@ -326,6 +326,75 @@ FAccelByteTaskWPtr ServerInventory::ConsumeInventoryItem(FString const& UserId
 	return HttpClient.ApiRequest(TEXT("POST"), Url, {}, ConsumedItemsRequest, OnSuccess, OnError);
 }
 
+FAccelByteTaskWPtr ServerInventory::BulkConsumeInventoryItems(FString const& UserId
+	, FString const& InventoryId
+	, TArray<FAccelByteModelsBulkConsumeUserItemsRequest> const& ConsumedItemsRequest
+	, THandler<TArray<FAccelByteModelsBulkConsumeUserItemsResponse>> const& OnSuccess
+	, FErrorHandler const& OnError)
+{
+	FReport::Log(FString(__FUNCTION__));
+
+	if (!ValidateAccelByteId(UserId, EAccelByteIdHypensRule::NO_HYPENS
+		, FAccelByteIdValidator::GetUserIdInvalidMessage(UserId)
+		, OnError))
+	{
+		return nullptr;
+	}
+	if (InventoryId.IsEmpty())
+	{
+		OnError.ExecuteIfBound(static_cast<int32>(ErrorCodes::InvalidRequest), TEXT("Invalid request, InventoryId is empty."));
+		return nullptr;
+	}
+	if (ConsumedItemsRequest.Num() == 0)
+	{
+		OnError.ExecuteIfBound(static_cast<int32>(ErrorCodes::InvalidRequest), TEXT("Invalid request, ConsumedItemsRequest cannot be empty."));
+		return nullptr;
+	}
+	for (int32 Index = 0; Index < ConsumedItemsRequest.Num(); ++Index)
+	{
+		FAccelByteModelsBulkConsumeUserItemsRequest const& ConsumedItem = ConsumedItemsRequest[Index];
+		if (ConsumedItem.SourceItemId.IsEmpty())
+		{
+			OnError.ExecuteIfBound(static_cast<int32>(ErrorCodes::InvalidRequest)
+				, FString::Printf(TEXT("Invalid request, ConsumedItemsRequest[%d].SourceItemId is empty."), Index));
+			return nullptr;
+		}
+		if (ConsumedItem.Qty < 1)
+		{
+			OnError.ExecuteIfBound(static_cast<int32>(ErrorCodes::InvalidRequest)
+				, FString::Printf(TEXT("Invalid request, ConsumedItemsRequest[%d].Qty must be at least 1."), Index));
+			return nullptr;
+		}
+	}
+
+	const FString Url = FString::Printf(TEXT("%s/v1/admin/namespaces/%s/users/%s/inventories/%s/items/consume")
+		, *ServerSettingsRef.InventoryServerUrl
+		, *FGenericPlatformHttp::UrlEncode(ServerCredentialsRef->GetNamespace())
+		, *FGenericPlatformHttp::UrlEncode(UserId)
+		, *FGenericPlatformHttp::UrlEncode(InventoryId));
+
+	// Ids are fixed into the body once here, so the HTTP layer's automatic retries resend them and the service
+	// does not consume the same entry twice.
+	TArray<FAccelByteModelsBulkConsumeUserItemsRequest> ConsumedItemsWithTransactionId = ConsumedItemsRequest;
+	for (FAccelByteModelsBulkConsumeUserItemsRequest& ConsumedItem : ConsumedItemsWithTransactionId)
+	{
+		if (ConsumedItem.TransactionId.IsEmpty())
+		{
+			ConsumedItem.TransactionId = FGuid::NewGuid().ToString(EGuidFormats::Digits);
+		}
+	}
+
+	FString Content = TEXT("");
+	if (!FAccelByteUtilities::UStructArrayToJsonObjectStringOmitEmptyFields<FAccelByteModelsBulkConsumeUserItemsRequest>(ConsumedItemsWithTransactionId, Content))
+	{
+		OnError.ExecuteIfBound(static_cast<int32>(ErrorCodes::InvalidRequest)
+			, TEXT("Invalid request, failed to serialize ConsumedItemsRequest."));
+		return nullptr;
+	}
+
+	return HttpClient.ApiRequest(TEXT("POST"), Url, {}, Content, OnSuccess, OnError);
+}
+
 FAccelByteTaskWPtr ServerInventory::BulkUpdateInventoryItems(FString const& UserId
 	, FString const& InventoryId
 	, TArray<FAccelByteModelsUpdateInventoryItemRequest> const& UpdatedItemsRequest

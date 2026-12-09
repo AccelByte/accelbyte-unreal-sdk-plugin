@@ -342,3 +342,34 @@ void UABInventory::ConsumeUserInventoryItem(
 		OnError.ExecuteIfBound(static_cast<int32>(AccelByte::ErrorCodes::InvalidRequest), TEXT("Api already destroyed!"));
 	}
 }
+
+void UABInventory::BulkConsumeUserInventoryItems(
+	FString const& InventoryId,
+	TArray<FAccelByteModelsBulkConsumeUserItemsRequest> const& ConsumedItemsRequest,
+	FDModelsBulkConsumeUserItemsResponses const& OnSuccess,
+	FDErrorHandler const& OnError)
+{
+	const auto InventoryPtr = ApiClientPtr->GetInventoryApi().Pin();
+	if (InventoryPtr.IsValid())
+	{
+		InventoryPtr->BulkConsumeUserInventoryItems(
+		InventoryId,
+		ConsumedItemsRequest,
+		THandler<TArray<FAccelByteModelsBulkConsumeUserItemsResponse>>::CreateLambda(
+			[OnSuccess](TArray<FAccelByteModelsBulkConsumeUserItemsResponse> const& Response)
+			{
+				OnSuccess.ExecuteIfBound(Response);
+			}
+		),
+		FErrorHandler::CreateLambda(
+			[OnError](int Code, FString const& Message)
+			{
+				OnError.ExecuteIfBound(Code, Message);
+			}
+		)
+		);
+	}else
+	{
+		OnError.ExecuteIfBound(static_cast<int32>(AccelByte::ErrorCodes::InvalidRequest), TEXT("Api already destroyed!"));
+	}
+}

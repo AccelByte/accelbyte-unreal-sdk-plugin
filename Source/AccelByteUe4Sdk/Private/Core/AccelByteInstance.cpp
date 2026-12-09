@@ -222,13 +222,47 @@ void FAccelByteInstance::OnSettingsEnvironmentChanges(ESettingsEnvironment Setti
 	// re-acquires SettingsMtx (e.g. via GetSettings / GetServerSettings), the game thread would
 	// deadlock against the still-held write lock.
 	FString NewBasicServerUrl;
+	FString OldClientId;
+	FString OldClientSecret;
+	FString NewClientId;
+	FString NewClientSecret;
+	FString OldServerClientId;
+	FString OldServerClientSecret;
+	FString NewServerClientId;
+	FString NewServerClientSecret;
+	bool bQosSourceChanged = false;
+	bool bPublisherNamespaceChanged = false;
+	bool bAutoGetQosLatencies = false;
 	{
 		FWriteScopeLock WriteLock(SettingsMtx);
+		OldClientId = Settings->ClientId;
+		OldClientSecret = Settings->ClientSecret;
+		OldServerClientId = ServerSettings->ClientId;
+		OldServerClientSecret = ServerSettings->ClientSecret;
+		const FString OldQosManagerServerUrl = Settings->QosManagerServerUrl;
+		const FString OldNamespace = Settings->Namespace;
+		const FString OldPublisherNamespace = Settings->PublisherNamespace;
+
 		Settings->Reset(SettingsEnvironment);
 		ServerSettings->Reset(SettingsEnvironment);
-		// Copy out the freshly-resolved URL while we still hold the lock so the post-release
-		// read below isn't racing with another concurrent Reset.
+
+		// Copy out the freshly-resolved values while we still hold the lock so the post-release
+		// reads below aren't racing with another concurrent Reset.
 		NewBasicServerUrl = Settings->BasicServerUrl;
+		NewClientId = Settings->ClientId;
+		NewClientSecret = Settings->ClientSecret;
+		NewServerClientId = ServerSettings->ClientId;
+		NewServerClientSecret = ServerSettings->ClientSecret;
+		bQosSourceChanged = !Settings->QosManagerServerUrl.Equals(OldQosManagerServerUrl, ESearchCase::CaseSensitive)
+			|| !Settings->Namespace.Equals(OldNamespace, ESearchCase::CaseSensitive);
+		bAutoGetQosLatencies = !Settings->bDisableAutoGetQosLatencies;
+
+		// The encoded device ID is keyed by the publisher namespace, which can differ per environment.
+		bPublisherNamespaceChanged = !Settings->PublisherNamespace.Equals(OldPublisherNamespace, ESearchCase::CaseSensitive);
+		if (bPublisherNamespaceChanged)
+		{
+			EncodedDeviceId = FAccelByteUtilities::EncodeHMACBase64(DeviceId, Settings->PublisherNamespace);
+		}
 	}
 
 	// The Platform's TimeManager caches BasicServerUrl at construction. If the environment
@@ -250,6 +284,76 @@ void FAccelByteInstance::OnSettingsEnvironmentChanges(ESettingsEnvironment Setti
 			TimeManager->SetBasicServerUrl(NewBasicServerUrl);
 		}
 		PlatformPtr->RestartTimeSync();
+
+		// QoS servers and latencies were fetched from the previous environment's QoS manager.
+		if (bQosSourceChanged)
+		{
+			PlatformPtr->SetQosServers(FAccelByteModelsQosServerList{});
+			PlatformPtr->ClearLatencies();
+		}
+	}
+
+	// Clients created before the switch still hold the previous environment's client credentials
+	// and device identity. Bring them in line with what a client created now would get. Client
+	// credentials are only replaced while they are still the previous environment's configured ones,
+	// so credentials the game set itself survive.
+	const bool bClientCredentialsChanged = !NewClientId.Equals(OldClientId, ESearchCase::CaseSensitive)
+		|| !NewClientSecret.Equals(OldClientSecret, ESearchCase::CaseSensitive);
+	const bool bServerClientCredentialsChanged = !NewServerClientId.Equals(OldServerClientId, ESearchCase::CaseSensitive)
+		|| !NewServerClientSecret.Equals(OldServerClientSecret, ESearchCase::CaseSensitive);
+	const FString NewDeviceId = GetDeviceId();
+	const FString NewMacAddress = GetMacAddress(true);
+	AccelByte::FApiClientPtr QosRefreshClient = nullptr;
+	{
+		FScopeLock Lock(&ApiClientMtx);
+		for (auto const& ApiClientPair : ApiClients)
+		{
+			AccelByte::FApiClientPtr const& ApiClient = ApiClientPair.Value;
+			if (!ApiClient.IsValid())
+			{
+				continue;
+			}
+			if (bClientCredentialsChanged
+				&& ApiClient->CredentialsRef->GetOAuthClientId().Equals(OldClientId, ESearchCase::CaseSensitive)
+				&& ApiClient->CredentialsRef->GetOAuthClientSecret().Equals(OldClientSecret, ESearchCase::CaseSensitive))
+			{
+				ApiClient->CredentialsRef->SetClientCredentials(NewClientId, NewClientSecret);
+			}
+			if (bPublisherNamespaceChanged)
+			{
+				if (const AccelByte::Api::UserPtr UserApi = ApiClient->GetUserApi().Pin())
+				{
+					UserApi->SetDeviceIdentity(NewDeviceId, NewMacAddress);
+				}
+			}
+			if (!QosRefreshClient.IsValid())
+			{
+				QosRefreshClient = ApiClient;
+			}
+		}
+	}
+	if (bServerClientCredentialsChanged)
+	{
+		FScopeLock Lock(&ServerApiClientMtx);
+		for (auto const& ServerApiClientPair : ServerApiClients)
+		{
+			AccelByte::FServerApiClientPtr const& ServerApiClient = ServerApiClientPair.Value;
+			if (ServerApiClient.IsValid()
+				&& ServerApiClient->ServerCredentialsRef->GetOAuthClientId().Equals(OldServerClientId, ESearchCase::CaseSensitive)
+				&& ServerApiClient->ServerCredentialsRef->GetOAuthClientSecret().Equals(OldServerClientSecret, ESearchCase::CaseSensitive))
+			{
+				ServerApiClient->ServerCredentialsRef->SetClientCredentials(NewServerClientId, NewServerClientSecret);
+			}
+		}
+	}
+
+	// Refill the QoS cache from the new environment, as GetApiClient does for a new client.
+	if (bQosSourceChanged && bAutoGetQosLatencies && QosRefreshClient.IsValid() && !IsRunningDedicatedServer())
+	{
+		if (const AccelByte::Api::QosPtr QosApi = QosRefreshClient->GetQosApi().Pin())
+		{
+			QosApi->GetServerLatencies(nullptr, nullptr);
+		}
 	}
 }
 
@@ -290,6 +394,8 @@ FString FAccelByteInstance::GetDeviceId(bool bIsEncoded /*= true*/) const
 {
 	if(bIsEncoded)
 	{
+		// Rewritten on environment switch.
+		FReadScopeLock ReadLock(SettingsMtx);
 		return EncodedDeviceId;
 	}
 	return DeviceId;

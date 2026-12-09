@@ -46,13 +46,24 @@ public:
 		, FString const& InMacAddress = TEXT(""));
 
 	virtual ~User();
+
+	/**
+	 * @brief Replace the encoded device ID and MAC address sent on login, e.g. after an environment
+	 * switch changes the publisher namespace they are keyed by.
+	 */
+	void SetDeviceIdentity(FString const& InDeviceId, FString const& InMacAddress);
 private:
 	TSharedRef<Credentials, ESPMode::ThreadSafe> UserCredentialsRef;
 	EntitlementWPtr EntitlementWeak;
 	ItemWPtr ItemWeak;
 	Oauth2 Oauth;
+	// Rewritten by SetDeviceIdentity, read by logins and cached-token callbacks on other threads.
+	mutable FRWLock DeviceIdentityMtx;
 	FString DeviceId;
 	FString MacAddress;
+
+	FString GetLoginDeviceId() const;
+	FString GetLoginMacAddress() const;
 
 public:
 	/**

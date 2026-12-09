@@ -216,6 +216,36 @@ public:
 		, THandler<FAccelByteModelsUserItemResponse> const& OnSuccess
 		, FErrorHandler const& OnError);
 
+	/**
+	 * @brief Consume multiple different items from the user's own inventory in a single request.
+	 *
+	 * Each entry is processed independently. The service answers HTTP 200 even when some entries fail,
+	 * so OnSuccess also fires for partial failures. Inspect Success on every element of the result and
+	 * read ErrorDetails on the ones reporting false.
+	 *
+	 * Consumed items are not rolled back when a later entry fails. The service consumes an entry only once per
+	 * TransactionId, and the SDK generates one for every entry left without it, so the HTTP layer's automatic
+	 * retries (connection failure, 429, 449, 500, 502, 503 and 504) cannot consume an entry twice. Generated ids are
+	 * new on every call: to resend a batch yourself, for instance after a timeout, set TransactionId on each entry
+	 * and reuse the same values.
+	 *
+	 * @param InventoryId The id of user's inventory.
+	 * @param ConsumedItemsRequest Variable contains an array of items that will be consumed. Each entry requires
+	 *        SourceItemId and a Qty of at least 1. SlotId is optional; when left empty it is omitted from the request and the service consumes
+	 *        the oldest matching item with enough Qty. Options carries the selected item id for OPTIONBOX items, accepts at most one
+	 *        entry, and requires Qty to be 1. TransactionId is optional and must be unique within the request.
+	 * @param OnSuccess This will be called when the operation succeeded. The result is a TArray of
+	 *        FAccelByteModelsBulkConsumeUserItemsResponse holding one entry per requested item, in request order.
+	 *        Check Success on each entry before reading Item, which holds the item's state after consumption.
+	 * @param OnError This will be called when the operation failed as a whole, for instance on a malformed request.
+	 *
+	 * @return AccelByteTask object to track and cancel the ongoing API operation.
+	 */
+	FAccelByteTaskWPtr BulkConsumeUserInventoryItems(FString const& InventoryId
+		, TArray<FAccelByteModelsBulkConsumeUserItemsRequest> const& ConsumedItemsRequest
+		, THandler<TArray<FAccelByteModelsBulkConsumeUserItemsResponse>> const& OnSuccess
+		, FErrorHandler const& OnError);
+
 #pragma endregion
 
 private:
