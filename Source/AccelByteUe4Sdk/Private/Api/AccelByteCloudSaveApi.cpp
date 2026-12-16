@@ -994,7 +994,7 @@ FJsonObject CloudSave::CreatePlayerRecordWithMetadata(ESetByMetadataRecord SetBy
 	, bool bSetPublic
 	, FJsonObject const& RecordRequest)
 {
-	FJsonObject NewRecordRequest = RecordRequest;
+	FJsonObject NewRecordRequest = FAccelByteUtilities::CopyJsonObject(RecordRequest);
 
 	const auto MetadataJson = MakeShared<FJsonObject>();
 	const FString SetByString = FAccelByteUtilities::GetUEnumValueAsString(SetBy);
@@ -1009,7 +1009,7 @@ FJsonObject CloudSave::CreatePlayerRecordWithMetadata(ESetByMetadataRecord SetBy
 FJsonObject CloudSave::CreateGameRecordWithMetadata(ESetByMetadataRecord SetBy
 	, FJsonObject const& RecordRequest)
 {
-	FJsonObject NewRecordRequest = RecordRequest;
+	FJsonObject NewRecordRequest = FAccelByteUtilities::CopyJsonObject(RecordRequest);
 
 	const auto MetadataJson = MakeShared<FJsonObject>();
 	const FString SetByString = FAccelByteUtilities::GetUEnumValueAsString(SetBy);

@@ -154,42 +154,42 @@ bool FAccelBytePlatform::IsAddressResolved(FString const& NetAddress)
 
 void FAccelBytePlatform::SetResolvedAddress(FString const& NetAddress, TSharedPtr<FInternetAddr> const& IPAddress)
 {
-	if (!IsAddressResolved(NetAddress))
-	{
-		FWriteScopeLock WriteLock(ResolvedAddressesMtx);
-		ResolvedAddresses.Emplace(NetAddress, nullptr);
-	}
-
 	FWriteScopeLock WriteLock(ResolvedAddressesMtx);
-	ResolvedAddresses[NetAddress] = IPAddress;
+	ResolvedAddresses.Add(NetAddress, IPAddress);
+	FailedResolveRetryTimes.Remove(NetAddress);
 }
 
 TSharedPtr<FInternetAddr> FAccelBytePlatform::GetResolvedAddress(FString const& NetAddress)
 {
-	TSharedPtr<FInternetAddr> IpAddress = nullptr;
-
-	if (IsAddressResolved(NetAddress))
-	{
-		FReadScopeLock ReadLock(ResolvedAddressesMtx);
-		IpAddress = ResolvedAddresses[NetAddress];
-	}
-
-	return IpAddress;
+	FReadScopeLock ReadLock(ResolvedAddressesMtx);
+	TSharedPtr<FInternetAddr> const* IpAddress = ResolvedAddresses.Find(NetAddress);
+	return IpAddress != nullptr ? *IpAddress : nullptr;
 }
 
 void FAccelBytePlatform::RemoveResolvedAddress(FString const& NetAddress)
 {
-	if (IsAddressResolved(NetAddress))
-	{
-		FWriteScopeLock WriteLock(ResolvedAddressesMtx);
-		ResolvedAddresses.Remove(NetAddress);
-	}
+	FWriteScopeLock WriteLock(ResolvedAddressesMtx);
+	ResolvedAddresses.Remove(NetAddress);
 }
 
 void FAccelBytePlatform::ClearResolvedAddresses()
 {
 	FWriteScopeLock WriteLock(ResolvedAddressesMtx);
 	ResolvedAddresses.Empty();
+	FailedResolveRetryTimes.Empty();
+}
+
+void FAccelBytePlatform::SetAddressResolveFailed(FString const& NetAddress, double RetryAfterSeconds)
+{
+	FWriteScopeLock WriteLock(ResolvedAddressesMtx);
+	FailedResolveRetryTimes.Add(NetAddress, FPlatformTime::Seconds() + RetryAfterSeconds);
+}
+
+bool FAccelBytePlatform::IsAddressResolveBackedOff(FString const& NetAddress)
+{
+	FReadScopeLock ReadLock(ResolvedAddressesMtx);
+	double const* RetryTime = FailedResolveRetryTimes.Find(NetAddress);
+	return RetryTime != nullptr && FPlatformTime::Seconds() < *RetryTime;
 }
 
 void FAccelBytePlatform::SetIAMConfig(FIAMPublicSystemConfigResponse const& InConfig)

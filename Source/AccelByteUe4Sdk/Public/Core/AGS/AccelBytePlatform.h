@@ -40,6 +40,18 @@ public:
 	void RemoveResolvedAddress(FString const& NetAddress);
 	void ClearResolvedAddresses();
 
+	/**
+	 * @brief Remember that resolving NetAddress failed, so it is not retried before RetryAfterSeconds have passed.
+	 * @param NetAddress Host name that failed to resolve.
+	 * @param RetryAfterSeconds How long to skip the host before trying it again.
+	 */
+	void SetAddressResolveFailed(FString const& NetAddress, double RetryAfterSeconds);
+
+	/**
+	 * @brief Whether NetAddress failed to resolve recently and should not be retried yet.
+	 */
+	bool IsAddressResolveBackedOff(FString const& NetAddress);
+
 	void SetIAMConfig(FIAMPublicSystemConfigResponse const& InConfig);
 	FIAMPublicSystemConfigResponse GetIAMConfig();
 	int32 GetMinQueryLength();
@@ -84,6 +96,8 @@ private:
 	TArray<TPair<FString, float>> Latencies;
 	FRWLock ResolvedAddressesMtx;
 	TMap<FString, TSharedPtr<FInternetAddr>> ResolvedAddresses;
+	/** Host name -> FPlatformTime::Seconds() after which a failed lookup may be retried. Guarded by ResolvedAddressesMtx. */
+	TMap<FString, double> FailedResolveRetryTimes;
 
 	FRWLock IAMConfigMtx;
 	FIAMPublicSystemConfigResponse IAMConfig;

@@ -140,7 +140,7 @@ FString GenerateWebsocketRequestString(FString payloadStr)
 	}
 
 	static uint64 message_id_request = 1;
-	FString message_id = FString::Printf(TEXT("%d"), message_id_request);
+	FString message_id = FString::Printf(TEXT("%llu"), message_id_request);
 	FString dataStr = FString::Printf(TEXT(R"LOG({"payload":"%s"})LOG"), *payloadStr.ReplaceQuotesWithEscapedQuotes());
 
 	message_id_request += 1;
@@ -164,7 +164,7 @@ FString GenerateWebsocketResponseString(FString payloadStr)
 	}
 
 	static uint64 message_id_response = 1;
-	FString message_id = FString::Printf(TEXT("%d"), message_id_response);
+	FString message_id = FString::Printf(TEXT("%llu"), message_id_response);
 	FString dataStr = FString::Printf(TEXT(R"LOG({"payload":"%s"})LOG"), *payloadStr.ReplaceQuotesWithEscapedQuotes());
 
 	message_id_response += 1;

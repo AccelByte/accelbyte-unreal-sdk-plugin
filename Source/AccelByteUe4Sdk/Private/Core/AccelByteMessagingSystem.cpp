@@ -65,7 +65,7 @@ bool FAccelByteMessagingSystem::UnsubscribeFromTopic(const EAccelByteMessagingTo
 
 	if (!DelegateHandle.IsValid())
 	{
-		UE_LOG(LogAccelByteMessagingSystem, Warning, TEXT("Unable to unsubscribe from topic %d due to invalid delegate handle"), Topic);
+		UE_LOG(LogAccelByteMessagingSystem, Warning, TEXT("Unable to unsubscribe from topic %d due to invalid delegate handle"), static_cast<int32>(Topic));
 		return false;
 	}
 
@@ -83,7 +83,7 @@ bool FAccelByteMessagingSystem::UnsubscribeFromTopic(const EAccelByteMessagingTo
 		return bRemoved;
 	}
 
-	UE_LOG(LogAccelByteMessagingSystem, Warning, TEXT("Unable to unsubscribe from topic %d no subscriber found"), Topic);
+	UE_LOG(LogAccelByteMessagingSystem, Warning, TEXT("Unable to unsubscribe from topic %d no subscriber found"), static_cast<int32>(Topic));
 	return false;
 }
 

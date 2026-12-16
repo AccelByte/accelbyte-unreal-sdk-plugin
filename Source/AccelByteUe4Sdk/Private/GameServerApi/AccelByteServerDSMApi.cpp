@@ -434,7 +434,7 @@ bool ServerDSM::ShutdownTick(float DeltaTime)
 {
 	// For debugging purposes
 	FReport::Log(FString::Printf(TEXT("%s: CountdownTimeStart:%d, bIsDSClaimed:%d, ServerType:%d, ShutdownCountdown:%d")
-		, *FString(__FUNCTION__), CountdownTimeStart, bIsDSClaimed, ServerType, ShutdownCountdown));
+		, *FString(__FUNCTION__), CountdownTimeStart, bIsDSClaimed, static_cast<int32>(ServerType), ShutdownCountdown));
 
 	if (CountdownTimeStart != -1 && bIsDSClaimed && (ServerType == EServerType::CLOUDSERVER))
 	{

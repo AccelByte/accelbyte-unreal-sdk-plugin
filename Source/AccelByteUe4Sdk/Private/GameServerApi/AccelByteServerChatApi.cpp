@@ -3,6 +3,7 @@
 // and restrictions contact your company contract manager.
 
 #include "GameServerApi/AccelByteServerChatApi.h"
+#include "Core/AccelByteUtilities.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogAccelByteServerChat, Log, All);
 DEFINE_LOG_CATEGORY(LogAccelByteServerChat);
@@ -67,7 +68,7 @@ bool ConvertDateTimeFieldsFromUnixTimestamp(TSet<FString> const& InFieldNames
 	, FJsonObject const& InJsonObject
 	, T& OutObject)
 {
-	TSharedRef<FJsonObject> NewJsonObject = MakeShared<FJsonObject>(InJsonObject);
+	TSharedRef<FJsonObject> NewJsonObject = MakeShared<FJsonObject>(FAccelByteUtilities::CopyJsonObject(InJsonObject));
 	for (const FString& FieldName : InFieldNames)
 	{
 		if(!NewJsonObject->HasField(FieldName))

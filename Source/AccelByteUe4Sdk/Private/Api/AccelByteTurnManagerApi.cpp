@@ -17,6 +17,74 @@ namespace AccelByte
 {
 namespace Api
 {
+namespace
+{
+/**
+ * Lowest per-ping timeout (seconds) used when choosing a TURN server. QosPingTimeout defaults to 0.6 s,
+ * which would drop regions on high-latency links (e.g. satellite), so selection never waits less than this.
+ */
+constexpr float MinTurnSelectionPingTimeout = 1.f;
+
+/**
+ * State for one closest-TURN-server search. Each call owns its own instance, so two searches running
+ * at the same time can't overwrite each other's progress.
+ */
+struct FClosestTurnServerSearch
+{
+	FAccelByteModelsTurnServer Closest{};
+	float FastestRoundTrip{TNumericLimits<float>::Max()};
+	bool bFoundReachable{false};
+	int32 Remaining{0};
+};
+
+/**
+ * Pings every server's QoS port and returns the one with the lowest average round trip.
+ * Servers that never answered are skipped. If none answered, the first server in the list is
+ * returned so the caller can still try to connect, as before.
+ * Each server gets the default number of sequential pings, each bounded by PingTimeout, so the
+ * whole search takes at most about 3 * PingTimeout (3 s by default) instead of 3 * 10 seconds.
+ * Ping results arrive on the game thread, so the shared state needs no lock.
+ */
+void FindClosestTurnServer(const TArray<FAccelByteModelsTurnServer>& Servers
+	, float PingTimeout
+	, const THandler<FAccelByteModelsTurnServer>& OnSuccess)
+{
+	const TSharedRef<FClosestTurnServerSearch, ESPMode::ThreadSafe> Search = MakeShared<FClosestTurnServerSearch, ESPMode::ThreadSafe>();
+	Search->Remaining = Servers.Num();
+	const FAccelByteModelsTurnServer FirstServer = Servers[0];
+
+	for (const FAccelByteModelsTurnServer& Server : Servers)
+	{
+		FAccelBytePing::SendUdpPing(*Server.Ip, Server.Qos_port
+			, PingTimeout
+			, FPingCompleteDelegate::CreateLambda(
+				[Search, Server, FirstServer, OnSuccess](FPingResult PingResult)
+				{
+					const bool bReachable = PingResult.Status == FPingResultStatus::Success && PingResult.Received > 0;
+					if (bReachable && PingResult.AverageRoundTrip < Search->FastestRoundTrip)
+					{
+						Search->FastestRoundTrip = PingResult.AverageRoundTrip;
+						Search->Closest = Server;
+						Search->bFoundReachable = true;
+					}
+
+					Search->Remaining--;
+					if (Search->Remaining > 0)
+					{
+						return;
+					}
+
+					if (!Search->bFoundReachable)
+					{
+						UE_LOG(LogAccelByte, Warning, TEXT("No TURN server answered the QoS ping; falling back to the first server in the list (%s)"), *FirstServer.Region);
+						Search->Closest = FirstServer;
+					}
+					OnSuccess.ExecuteIfBound(Search->Closest);
+				}));
+	}
+}
+} // namespace
+
 FAccelByteModelsTurnServerList TurnManager::TurnServers = {};
 TArray<TPair<FString, float>> TurnManager::Latencies = {};
 
@@ -25,8 +93,6 @@ TurnManager::TurnManager(Credentials const& InCredentialsRef
 	, FHttpRetrySchedulerBase& InHttpRef
 	, TSharedPtr<AccelByte::FApiClient, ESPMode::ThreadSafe> const& InApiClient)
 	: FApiBase(InCredentialsRef, InSettingsRef, InHttpRef, InApiClient)
-	, FastestPing{.0f}
-	, Counter{0}
 {
 }
 
@@ -35,8 +101,6 @@ TurnManager::TurnManager(Credentials const& InCredentialsRef
 	, FHttpRetrySchedulerBase& InHttpRef
 	, FAccelBytePlatformPtr const& InAccelBytePlatform)
 	: FApiBase(InCredentialsRef, InSettingsRef, InHttpRef, InAccelBytePlatform)
-	, FastestPing{ .0f }
-	, Counter{ 0 }
 {
 }
 
@@ -67,57 +131,16 @@ FAccelByteTaskWPtr TurnManager::GetTurnServersV2(THandler<FAccelByteModelsTurnSe
 FAccelByteTaskWPtr TurnManager::GetClosestTurnServer(const THandler<FAccelByteModelsTurnServer>& OnSuccess
 	, FErrorHandler const& OnError)
 {
-	TurnManagerWPtr TurnManagerWeak = AsShared();
+	const float PingTimeout = FMath::Max(SettingsRef.QosPingTimeout, MinTurnSelectionPingTimeout);
 	return GetTurnServers(THandler<FAccelByteModelsTurnServerList>::CreateLambda(
-			[TurnManagerWeak, OnError, OnSuccess](const FAccelByteModelsTurnServerList& Result)
+			[PingTimeout, OnError, OnSuccess](const FAccelByteModelsTurnServerList& Result)
 			{
-				if(Result.Servers.Num() == 0)
+				if (Result.Servers.Num() == 0)
 				{
 					OnError.ExecuteIfBound(400, TEXT("turn server is empty"));
+					return;
 				}
-				else
-				{
-					const auto TurnManagerPtr = TurnManagerWeak.Pin();
-					if(TurnManagerPtr.IsValid())
-					{
-						TurnManagerPtr->FastestPing = 1000;
-						TurnManagerPtr->Counter = 0;
-						for (int i=0;i< Result.Servers.Num();i++)
-						{
-							auto Server = Result.Servers[i];
-							int Count = Result.Servers.Num();
-							FAccelBytePing::SendUdpPing(*Server.Ip, Server.Qos_port
-								, 10.0f
-								, FPingCompleteDelegate::CreateLambda(
-									[TurnManagerWeak, Server, Count, OnSuccess, OnError](FPingResult PingResult)
-									{
-										const auto TurnManagerPtr = TurnManagerWeak.Pin();
-										if (TurnManagerPtr.IsValid())
-										{
-											TurnManagerPtr->Counter++;
-											if (TurnManagerPtr->FastestPing > PingResult.AverageRoundTrip)
-											{
-												TurnManagerPtr->FastestPing = PingResult.AverageRoundTrip;
-												TurnManagerPtr->ClosestServer = Server;
-											}
-											if (TurnManagerPtr->Counter == Count)
-											{
-												OnSuccess.ExecuteIfBound(TurnManagerPtr->ClosestServer);
-											}
-										}
-										else
-										{
-											OnError.ExecuteIfBound(static_cast<int32>(ErrorCodes::InvalidRequest), TEXT("turnManager Api is invalid"));
-										}
-									})
-							);
-						}
-					}
-					else
-					{
-						OnError.ExecuteIfBound(static_cast<int32>(ErrorCodes::InvalidRequest), TEXT("turnManager Api is invalid"));
-					}
-				}
+				FindClosestTurnServer(Result.Servers, PingTimeout, OnSuccess);
 			})
 		, FErrorHandler::CreateLambda(
 			[OnError](int32 ErrorCode, const FString& ErrorMessage)
@@ -129,57 +152,16 @@ FAccelByteTaskWPtr TurnManager::GetClosestTurnServer(const THandler<FAccelByteMo
 FAccelByteTaskWPtr TurnManager::GetClosestTurnServerV2(const THandler<FAccelByteModelsTurnServer>& OnSuccess
 	, FErrorHandler const& OnError)
 {
-	TurnManagerWPtr TurnManagerWeak = AsShared();
+	const float PingTimeout = FMath::Max(SettingsRef.QosPingTimeout, MinTurnSelectionPingTimeout);
 	return GetTurnServersV2(THandler<FAccelByteModelsTurnServerList>::CreateLambda(
-			[TurnManagerWeak, OnError, OnSuccess](const FAccelByteModelsTurnServerList& Result)
+			[PingTimeout, OnError, OnSuccess](const FAccelByteModelsTurnServerList& Result)
 			{
-				if(Result.Servers.Num() == 0)
+				if (Result.Servers.Num() == 0)
 				{
 					OnError.ExecuteIfBound(400, TEXT("turn server is empty"));
+					return;
 				}
-				else
-				{
-					const auto TurnManagerPtr = TurnManagerWeak.Pin();
-					if (TurnManagerPtr.IsValid())
-					{
-						TurnManagerPtr->FastestPing = 1000;
-						TurnManagerPtr->Counter = 0;
-						for (int i = 0; i < Result.Servers.Num(); i++)
-						{
-							auto Server = Result.Servers[i];
-							int Count = Result.Servers.Num();
-							FAccelBytePing::SendUdpPing(*Server.Ip, Server.Qos_port
-								, 10.0f
-								, FPingCompleteDelegate::CreateLambda(
-									[TurnManagerWeak, Server, Count, OnSuccess, OnError](FPingResult PingResult)
-									{
-										const auto TurnManagerPtr = TurnManagerWeak.Pin();
-										if (TurnManagerPtr.IsValid())
-										{
-											TurnManagerPtr->Counter++;
-											if (TurnManagerPtr->FastestPing > PingResult.AverageRoundTrip)
-											{
-												TurnManagerPtr->FastestPing = PingResult.AverageRoundTrip;
-												TurnManagerPtr->ClosestServer = Server;
-											}
-											if (TurnManagerPtr->Counter == Count)
-											{
-												OnSuccess.ExecuteIfBound(TurnManagerPtr->ClosestServer);
-											}
-										}
-										else
-										{
-											OnError.ExecuteIfBound(static_cast<int32>(ErrorCodes::InvalidRequest), TEXT("turnManager Api is invalid"));
-										}
-									})
-							);
-						}
-					}
-					else
-					{
-						OnError.ExecuteIfBound(static_cast<int32>(ErrorCodes::InvalidRequest), TEXT("turnManager Api is invalid"));
-					}
-				}
+				FindClosestTurnServer(Result.Servers, PingTimeout, OnSuccess);
 			})
 		, FErrorHandler::CreateLambda(
 			[OnError](int32 ErrorCode, const FString& ErrorMessage)
@@ -192,7 +174,7 @@ FAccelByteTaskWPtr TurnManager::GetTurnServerLatencyByRegion(const FString& Regi
 	THandler<int32> const& OnSuccess, FErrorHandler const& OnError)
 {
 	return GetTurnServersV2(THandler<FAccelByteModelsTurnServerList>::CreateLambda(
-			[OnError, OnSuccess, &Region](const FAccelByteModelsTurnServerList& Result)
+			[OnError, OnSuccess, Region](const FAccelByteModelsTurnServerList& Result)
 			{
 				if(Result.Servers.Num() == 0)
 				{
@@ -323,7 +305,7 @@ void TurnManager::PingRegionsSetLatencies(const FAccelByteModelsTurnServerList& 
 			FString Region = Server.Region;
 
 			// Ping -> Get the latencies on pong.
-			FAccelBytePing::SendUdpPing(Server.Ip, Server.Port, SettingsRef.QosPingTimeout, FPingCompleteDelegate::CreateLambda(
+			FAccelBytePing::SendUdpPing(Server.Ip, Server.Qos_port, SettingsRef.QosPingTimeout, FPingCompleteDelegate::CreateLambda(
 				[Count, SuccessLatencies, FailedLatencies, Region, OnSuccess, OnError](const FPingResult& PingResult)
 				{
 					if (PingResult.Status == FPingResultStatus::Success)

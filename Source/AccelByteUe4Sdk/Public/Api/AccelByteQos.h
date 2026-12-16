@@ -138,12 +138,23 @@ private:
 	 */
 	void InitGetLatenciesScheduler(float LatencyPollIntervalSecs);
 
+	using FOnQosServersResolved = TFunction<void(Qos& Self, TArray<FAccelByteModelsQosServer> const& ResolvedServers)>;
+
 	/**
-	 * @brief Resolves QOS server IP using the platform's socket subsystem.
-	 * @param OutServer QOS server structure that will be modified
-	 * @return true if resolution was successful, false otherwise
+	 * @brief Makes sure the servers' host names are resolved, then calls OnResolved with ResolvedIp filled in.
+	 * - Names already resolved, or that failed to resolve within the last minute, are not looked up again.
+	 *   A server whose name is not resolved is passed on with an empty ResolvedIp.
+	 * - Lookups block, so they run on a dedicated thread (not GThreadPool), one after another (some platforms
+	 *   allow only one lookup at a time), and OnResolved is then called on the game thread.
+	 * - When there is nothing to look up, OnResolved is called right away on the calling thread.
+	 * - OnResolved is not called if this Qos is destroyed while lookups are running.
 	 */
-	bool ResolveQosServerAddress(FAccelByteModelsQosServer& OutServer);
+	void ResolveServersThen(TArray<FAccelByteModelsQosServer> Servers, FOnQosServersResolved OnResolved);
+
+	/**
+	 * @brief Sets InOutServer.ResolvedIp from the resolved address cache, or empties it if the name is not resolved.
+	 */
+	void FillResolvedAddress(FAccelByteModelsQosServer& InOutServer) const;
 
 private:
 	// Constructor

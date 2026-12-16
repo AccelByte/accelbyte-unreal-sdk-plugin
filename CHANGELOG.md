@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version] for commit guidelines.
 
+### [28.14.1] (2026-12-16)
+
+
+### Bug Fixes
+
+* copy CloudSave record JSON into its own key storage so parallel requests do not share the UE 5.8+ FJsonObject key set 
+* match Printf specifiers to arg types for UE 5.9 format validation (enum class, 64-bit) 
+* parse non-integer JSON strings into integer properties with Atoi64 like pre-5.9 engines 
+* **qos:** never pass a QoS host name to FInternetAddr::SetIp, it can hit check(0) on a stale thread error (ASP-13483) 
+* **qos:** resolve QoS hosts off the game thread, back off failed lookups, keep latencies when every ping fails (ASP-13483) 
+* **qos:** run QoS host lookups on a dedicated thread instead of GThreadPool, warn on the synchronous fallback (ASP-13483) 
+* **turn:** bound TURN server selection time and skip unreachable servers (AAX-4226) 
+
 ## [28.14.0] (2026-12-09)
 
 

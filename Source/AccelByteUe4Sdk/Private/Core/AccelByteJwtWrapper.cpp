@@ -38,7 +38,7 @@ bool AccelByteJwtWrapper::TryDecode(const FString& Token, const FString& PublicK
 		{
 			ErrorOut.Code = 4001;
 			ErrorOut.Message = TEXT("Verify signature failed");
-			UE_LOG(FLogCategoryLogAccelByteJwtWrapper, Display, TEXT("JWT signature verification failed with jwt result index %d"), VerifyResult);
+			UE_LOG(FLogCategoryLogAccelByteJwtWrapper, Display, TEXT("JWT signature verification failed with jwt result index %d"), static_cast<int32>(VerifyResult));
 			return false;
 		}
 	}

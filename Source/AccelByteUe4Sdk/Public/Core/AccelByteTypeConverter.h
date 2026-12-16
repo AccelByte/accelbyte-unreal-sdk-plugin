@@ -65,6 +65,7 @@ public:
 
 		HandleUnidentifiedEnum(JsonObject, OutStructType::StaticStruct());
 		RemoveEmptyDateTimeValues(JsonObject, OutStructType::StaticStruct());
+		CoerceStringIntegerValues(JsonObject, OutStructType::StaticStruct());
 
 		if (!FJsonObjectConverter::JsonObjectToUStruct(JsonObject.ToSharedRef(), OutStruct, 0, 0))
 		{
@@ -91,6 +92,7 @@ public:
 		{
 			HandleUnidentifiedEnum(Value->AsObject(), OutStructType::StaticStruct());
 			RemoveEmptyDateTimeValues(Value->AsObject(), OutStructType::StaticStruct());
+			CoerceStringIntegerValues(Value->AsObject(), OutStructType::StaticStruct());
 		}
 
 		if (!FJsonObjectConverter::JsonArrayToUStruct(JsonArray, OutStructArray, 0, 0))
@@ -148,6 +150,80 @@ public:
 					{
 						RemoveEmptyDateTimeValues(Item->AsObject(), InnerStructProperty->Struct);
 					}
+				}
+			}
+		}
+	}
+
+	// UE 5.9 rejects a JSON string that is not a whole integer (e.g. "" or "abc") for an integer property and fails
+	// the whole struct; earlier engines parsed it with Atoi64, so "" became 0. Restore that for such strings, in
+	// nested structs and arrays (e.g. an empty sequenceID on a lobby notification). Whole integers are left alone.
+	static void CoerceStringIntegerValues(TSharedPtr<FJsonObject> const& JsonObject, UStruct const* Definition)
+	{
+		if (!JsonObject.IsValid() || Definition == nullptr)
+		{
+			return;
+		}
+
+		for (TFieldIterator<FProperty> PropertyIt(Definition); PropertyIt; ++PropertyIt)
+		{
+			FProperty* Property = *PropertyIt;
+			const TSharedPtr<FJsonValue> JsonValue = JsonObject->TryGetField(Property->GetName());
+			if (!JsonValue.IsValid() || JsonValue->IsNull())
+			{
+				continue;
+			}
+
+			if (IsPlainIntegerProperty(Property))
+			{
+				if (const TSharedPtr<FJsonValue> Coerced = CoerceStringInteger(JsonValue))
+				{
+					JsonObject->SetField(Property->GetName(), Coerced);
+				}
+			}
+			else if (FStructProperty* StructProperty = CastField<FStructProperty>(Property))
+			{
+				if (JsonValue->Type == EJson::Object)
+				{
+					CoerceStringIntegerValues(JsonValue->AsObject(), StructProperty->Struct);
+				}
+			}
+			else if (FArrayProperty* ArrayProperty = CastField<FArrayProperty>(Property))
+			{
+				if (JsonValue->Type != EJson::Array)
+				{
+					continue;
+				}
+				FStructProperty* InnerStructProperty = CastField<FStructProperty>(ArrayProperty->Inner);
+				const bool bIntegerArray = IsPlainIntegerProperty(ArrayProperty->Inner);
+				if (InnerStructProperty == nullptr && !bIntegerArray)
+				{
+					continue;
+				}
+				TArray<TSharedPtr<FJsonValue>> Items = JsonValue->AsArray();
+				bool bChanged = false;
+				for (TSharedPtr<FJsonValue>& Item : Items)
+				{
+					if (!Item.IsValid())
+					{
+						continue;
+					}
+					if (InnerStructProperty != nullptr && Item->Type == EJson::Object)
+					{
+						CoerceStringIntegerValues(Item->AsObject(), InnerStructProperty->Struct);
+					}
+					else if (bIntegerArray)
+					{
+						if (const TSharedPtr<FJsonValue> Coerced = CoerceStringInteger(Item))
+						{
+							Item = Coerced;
+							bChanged = true;
+						}
+					}
+				}
+				if (bChanged)
+				{
+					JsonObject->SetArrayField(Property->GetName(), Items);
 				}
 			}
 		}
@@ -218,6 +294,34 @@ public:
 				HandleUnidentifiedEnum(Object, Property->GetOwnerStruct());
 			}
 		}
+	}
+
+	// An integer property that is not enum-backed (FEnumProperty is not numeric; a byte property can carry an enum).
+	static bool IsPlainIntegerProperty(FProperty const* Property)
+	{
+		FNumericProperty const* NumericProperty = CastField<FNumericProperty>(Property);
+		return NumericProperty != nullptr && NumericProperty->IsInteger() && NumericProperty->GetIntPropertyEnum() == nullptr;
+	}
+
+	// A number value with the pre-5.9 Atoi64 result for a string that is not a whole integer; null otherwise.
+	static TSharedPtr<FJsonValue> CoerceStringInteger(TSharedPtr<FJsonValue> const& Value)
+	{
+		if (!Value.IsValid() || Value->Type != EJson::String)
+		{
+			return nullptr;
+		}
+
+		const FString Text = Value->AsString();
+		const FString Trimmed = Text.TrimStartAndEnd();
+		const TCHAR* Start = *Trimmed;
+		TCHAR* End = nullptr;
+		FCString::Strtoi64(Start, &End, 10);
+		if (!Trimmed.IsEmpty() && End != Start && *End == TEXT('\0'))
+		{
+			return nullptr;
+		}
+
+		return MakeShared<FJsonValueNumber>(static_cast<double>(FCString::Atoi64(*Text)));
 	}
 
 	static int64 EnumJsonValueToInt64(UEnum const* Enum, TSharedPtr<FJsonValue> const& Value)

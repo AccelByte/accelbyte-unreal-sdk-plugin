@@ -402,6 +402,16 @@ void FAccelByteUtilities::RemoveEmptyStrings(TSharedPtr<FJsonObject> JsonPtr)
 	}
 }
 
+FJsonObject FAccelByteUtilities::CopyJsonObject(FJsonObject const& Source)
+{
+	FJsonObject Copy;
+	for (auto const& Item : Source.Values)
+	{
+		Copy.SetField(Item.Key, Item.Value);
+	}
+	return Copy;
+}
+
 #if (ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 4)
 TMap<FName, FString> FAccelByteUtilities::JsonKeyToActualValue = {
 	{ TEXT("namespace"), TEXT("namespace") },

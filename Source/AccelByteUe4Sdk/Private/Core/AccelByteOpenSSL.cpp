@@ -261,7 +261,7 @@ bool FRSAEncryptionOpenSSL::SignMessage(const TArray<uint8>& InMsg, TArray<uint8
 {
 	if (State != EState::Initialized)
 	{
-		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FRSAEncryptionOpenSSL::SignMessage: Invalid state. Was %i, but should be Initialized"), State);
+		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FRSAEncryptionOpenSSL::SignMessage: Invalid state. Was %i, but should be Initialized"), static_cast<int32>(State));
 		return false;
 	}
 #if PLATFORM_SWITCH
@@ -285,7 +285,7 @@ bool FRSAEncryptionOpenSSL::VerifySignature(const TArray<uint8>& InMsg, const TA
 {
 	if (State != EState::Initialized)
 	{
-		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FRSAEncryptionOpenSSL::VerifySignature: Invalid state. Was %i, but should be Initialized"), State);
+		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FRSAEncryptionOpenSSL::VerifySignature: Invalid state. Was %i, but should be Initialized"), static_cast<int32>(State));
 		return false;
 	}
 
@@ -309,7 +309,7 @@ int32 FRSAEncryptionOpenSSL::EncryptPublic(const TArrayView<const uint8> InSourc
 {
 	if (State != EState::Initialized)
 	{
-		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FRSAEncryptionOpenSSL::EncryptPublic: Invalid state. Was %i, but should be Initialized"), State);
+		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FRSAEncryptionOpenSSL::EncryptPublic: Invalid state. Was %i, but should be Initialized"), static_cast<int32>(State));
 		return -1;
 	}
 
@@ -342,7 +342,7 @@ int32 FRSAEncryptionOpenSSL::DecryptPublic(const TArrayView<const uint8> InSourc
 {
 	if (State != EState::Initialized)
 	{
-		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FRSAEncryptionOpenSSL::DecryptPublic: Invalid state. Was %i, but should be Initialized"), State);
+		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FRSAEncryptionOpenSSL::DecryptPublic: Invalid state. Was %i, but should be Initialized"), static_cast<int32>(State));
 		return -1;
 	}
 
@@ -374,7 +374,7 @@ int32 FRSAEncryptionOpenSSL::EncryptPrivate(const TArrayView<const uint8> InSour
 {
 	if (State != EState::Initialized)
 	{
-		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FRSAEncryptionOpenSSL::EncryptPrivate: Invalid state. Was %i, but should be Initialized"), State);
+		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FRSAEncryptionOpenSSL::EncryptPrivate: Invalid state. Was %i, but should be Initialized"), static_cast<int32>(State));
 		return -1;
 	}
 
@@ -409,7 +409,7 @@ int32 FRSAEncryptionOpenSSL::DecryptPrivate(const TArrayView<const uint8> InSour
 {
 	if (State != EState::Initialized)
 	{
-		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FRSAEncryptionOpenSSL::DecryptPrivate: Invalid state. Was %i, but should be Initialized"), State);
+		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FRSAEncryptionOpenSSL::DecryptPrivate: Invalid state. Was %i, but should be Initialized"), static_cast<int32>(State));
 		return -1;
 	}
 
@@ -473,7 +473,7 @@ void FAESEncryptionOpenSSL::Initialize()
 {
 	if (State != EState::Uninitialized)
 	{
-		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FAESEncryptionOpenSSL::Initialize: Invalid state. Was %i, but should be Uninitialized"), State);
+		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FAESEncryptionOpenSSL::Initialize: Invalid state. Was %i, but should be Uninitialized"), static_cast<int32>(State));
 		return;
 	}
 
@@ -531,7 +531,7 @@ void FAESEncryptionOpenSSL::GenerateKey(uint32 InKeySizeInBytes, uint32 InBlockS
 {
 	if (State != EState::Uninitialized)
 	{
-		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FAESEncryptionOpenSSL::GenerateKey: Invalid state. Was %i, but should be Uninitialized"), State);
+		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FAESEncryptionOpenSSL::GenerateKey: Invalid state. Was %i, but should be Uninitialized"), static_cast<int32>(State));
 		return;
 	}
 
@@ -563,7 +563,7 @@ void FAESEncryptionOpenSSL::Decrypt(const TArrayView<const uint8>& InCiphertext,
 {
 	if (State != EState::Initialized)
 	{
-		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FAESEncryptionOpenSSL::Decrypt: Invalid state. Was %i, but should be Initialized"), State);
+		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FAESEncryptionOpenSSL::Decrypt: Invalid state. Was %i, but should be Initialized"), static_cast<int32>(State));
 		return;
 	}
 
@@ -618,7 +618,7 @@ void FAESEncryptionOpenSSL::Encrypt(const TArrayView<const uint8>& InPlaintext, 
 {
 	if (State != EState::Initialized)
 	{
-		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FAESEncryptionOpenSSL::Encrypt: Invalid state. Was %i, but should be Initialized"), State);
+		UE_LOG(LogAccelByteOpenSSL, Warning, TEXT("FAESEncryptionOpenSSL::Encrypt: Invalid state. Was %i, but should be Initialized"), static_cast<int32>(State));
 		return;
 	}
 

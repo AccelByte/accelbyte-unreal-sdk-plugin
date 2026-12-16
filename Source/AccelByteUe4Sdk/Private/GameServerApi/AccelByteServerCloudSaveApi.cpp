@@ -655,7 +655,7 @@ FAccelByteTaskWPtr ServerCloudSave::CreateAdminGameRecord(FString const& Key
 		, *FGenericPlatformHttp::UrlEncode(ServerCredentialsRef->GetClientNamespace())
 		, *FGenericPlatformHttp::UrlEncode(Key));
 
-	FJsonObject NewRecordRequest = RecordRequest;
+	FJsonObject NewRecordRequest = FAccelByteUtilities::CopyJsonObject(RecordRequest);
 	const auto MetadataJson = MakeShared<FJsonObject>();
 	AddTTLConfigToMetadata(TTLConfig, MetadataJson);
 	if (Tags.Num() > 0)
@@ -762,7 +762,7 @@ FAccelByteTaskWPtr ServerCloudSave::ReplaceAdminGameRecord(FString const& Key
 		, *FGenericPlatformHttp::UrlEncode(ServerCredentialsRef->GetClientNamespace())
 		, *FGenericPlatformHttp::UrlEncode(Key));
 
-	FJsonObject NewRecordRequest = RecordRequest;
+	FJsonObject NewRecordRequest = FAccelByteUtilities::CopyJsonObject(RecordRequest);
 	const auto MetadataJson = MakeShared<FJsonObject>();
 	AddTTLConfigToMetadata(TTLConfig, MetadataJson);
 
@@ -994,7 +994,7 @@ FJsonObject ServerCloudSave::CreatePlayerRecordWithMetadata(ESetByMetadataRecord
 	, bool SetPublic
 	, FJsonObject const& RecordRequest)
 {
-	FJsonObject NewRecordRequest = RecordRequest;
+	FJsonObject NewRecordRequest = FAccelByteUtilities::CopyJsonObject(RecordRequest);
 
 	const auto MetadataJson = MakeShared<FJsonObject>();
 	FString SetByString = FAccelByteUtilities::GetUEnumValueAsString(SetBy);
@@ -1021,7 +1021,7 @@ FJsonObject ServerCloudSave::CreateGameRecordWithMetadata(ESetByMetadataRecord S
 	, FTTLConfig const& TTLConfig
 	, FJsonObject const& RecordRequest)
 {
-	FJsonObject NewRecordRequest = RecordRequest;
+	FJsonObject NewRecordRequest = FAccelByteUtilities::CopyJsonObject(RecordRequest);
 
 	const auto MetadataJson = MakeShared<FJsonObject>();
 	FString SetByString = FAccelByteUtilities::GetUEnumValueAsString(SetBy);

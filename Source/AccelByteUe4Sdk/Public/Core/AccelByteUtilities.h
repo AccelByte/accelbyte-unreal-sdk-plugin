@@ -215,6 +215,13 @@ public:
 
 	static void RemoveEmptyStrings(TSharedPtr<FJsonObject> Json);
 
+	/**
+	 * @brief Shallow copy of a JSON object that owns its own key storage.
+	 * From UE 5.8 a copy-constructed FJsonObject shares an unlocked key set with its source,
+	 * so adding fields to copies of one object from different threads corrupts it.
+	 */
+	static FJsonObject CopyJsonObject(FJsonObject const& Source);
+
 #if (ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 4)
 
 	// Remove all matchin key value if it identical with the value

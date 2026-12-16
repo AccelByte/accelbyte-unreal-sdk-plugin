@@ -143,10 +143,6 @@ public:
 	static const TArray<TPair<FString, float>>& GetCachedLatencies();
 	
 private:
-	FAccelByteModelsTurnServer ClosestServer;
-	float FastestPing;
-	int Counter;
-
 	TurnManager() = delete;
 	TurnManager(TurnManager const&) = delete;
 	TurnManager(TurnManager&&) = delete;
