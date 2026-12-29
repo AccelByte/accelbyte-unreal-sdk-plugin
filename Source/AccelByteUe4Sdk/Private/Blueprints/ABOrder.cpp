@@ -173,3 +173,25 @@ void UABOrder::PreviewUserOrder(const FAccelByteModelsUserPreviewOrderRequest& O
 		OnError.ExecuteIfBound(static_cast<int32>(AccelByte::ErrorCodes::InvalidRequest), TEXT("Api already destroyed!"));
 	}
 }
+
+void UABOrder::PreviewOrderOwnership(const FAccelByteModelsOrderOwnershipPreviewRequest& PreviewRequest,
+	const FDAccelByteModelsOrderOwnershipPreviewResponse& OnSuccess, const FDErrorHandler& OnError)
+{
+	const auto OrderPtr = ApiClientPtr->GetOrderApi().Pin();
+	if (OrderPtr.IsValid())
+	{
+		OrderPtr->PreviewOrderOwnership(PreviewRequest, THandler<FAccelByteModelsOrderOwnershipPreview>::CreateLambda(
+		[OnSuccess](const FAccelByteModelsOrderOwnershipPreview& Result)
+		{
+			OnSuccess.ExecuteIfBound(Result);
+		}),
+	FErrorHandler::CreateLambda([OnError](int32 ErrorCode, const FString& ErrorMessage)
+		{
+			OnError.ExecuteIfBound(ErrorCode, ErrorMessage);
+		}));
+	}
+	else
+	{
+		OnError.ExecuteIfBound(static_cast<int32>(AccelByte::ErrorCodes::InvalidRequest), TEXT("Api already destroyed!"));
+	}
+}

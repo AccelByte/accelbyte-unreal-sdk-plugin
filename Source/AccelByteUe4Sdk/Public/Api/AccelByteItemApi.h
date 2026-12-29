@@ -223,6 +223,33 @@ public:
 		, THandler<FAccelByteModelsItemMappingsResponse> const& OnSuccess
 		, FErrorHandler const& OnError);
 
+	/**
+	 * @brief Get the current user's ownership of items: each item's limit, the copies held and how many more
+	 * can be held. Use it to show "Owned" and to cap the quantity before checkout.
+	 *
+	 * @param ItemIds Up to 100 item IDs.
+	 * @param OnSuccess This will be called when the operation succeeded. The result is one
+	 * FAccelByteModelsItemOwnershipStatus per item; MaxOwnershipPerUser and Remaining are -1 when there is no limit.
+	 * @param OnError This will be called when the operation failed.
+	 *
+	 * @return AccelByteTask object to track and cancel the ongoing API operation.
+	 */
+	FAccelByteTaskWPtr GetItemOwnershipStatus(TArray<FString> const& ItemIds
+		, THandler<TArray<FAccelByteModelsItemOwnershipStatus>> const& OnSuccess
+		, FErrorHandler const& OnError);
+
+	/**
+	 * @brief Get the namespace's ownership limit settings: whether limits are on, and how many loot boxes with
+	 * limited items can be opened in one action (loot boxes whose LootBoxConfig.HasLimitedItems is true).
+	 *
+	 * @param OnSuccess This will be called when the operation succeeded. The result is FAccelByteModelsOwnershipLimitConfig.
+	 * @param OnError This will be called when the operation failed.
+	 *
+	 * @return AccelByteTask object to track and cancel the ongoing API operation.
+	 */
+	FAccelByteTaskWPtr GetOwnershipLimitConfig(THandler<FAccelByteModelsOwnershipLimitConfig> const& OnSuccess
+		, FErrorHandler const& OnError);
+
 private:
 	Item() = delete;
 	Item(Item const&) = delete;

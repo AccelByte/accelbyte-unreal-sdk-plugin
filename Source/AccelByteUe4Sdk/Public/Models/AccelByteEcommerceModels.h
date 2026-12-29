@@ -696,6 +696,194 @@ struct ACCELBYTEUE4SDK_API FAccelByteModelsItemReward
 	int32 Odds{};
 };
 
+#pragma region OwnershipLimitModelsField
+
+// The string fields below hold server enum values. They are FString, not UENUM, so a value added on the
+// server later does not make the whole response fail to parse in an older build.
+
+/** What a converted copy of an item pays. */
+USTRUCT(BlueprintType)
+struct ACCELBYTEUE4SDK_API FAccelByteModelsOwnershipValue
+{
+	GENERATED_BODY()
+
+	/** CURRENCY today. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | OwnershipValue")
+	FString Type{};
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | OwnershipValue")
+	FString CurrencyNamespace{};
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | OwnershipValue")
+	FString CurrencyCode{};
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | OwnershipValue")
+	int64 Amount{};
+};
+
+/** An item's ownership limit, as the game sees it. */
+USTRUCT(BlueprintType)
+struct ACCELBYTEUE4SDK_API FAccelByteModelsItemOwnershipLimit
+{
+	GENERATED_BODY()
+
+	/** The most copies a player can hold. -1 (also when the item has no limit) means no limit. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | ItemOwnershipLimit")
+	int32 MaxOwnershipPerUser{-1};
+
+	/** What each copy above the limit pays instead. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | ItemOwnershipLimit")
+	FAccelByteModelsOwnershipValue DuplicateValue{};
+};
+
+/** What one granted copy of an item with an ownership limit became. Copies of items without a limit are not listed. */
+USTRUCT(BlueprintType)
+struct ACCELBYTEUE4SDK_API FAccelByteModelsGrantOutcome
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | GrantOutcome")
+	FString ItemId{};
+
+	/** Position of this copy among the item's copies in the action. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | GrantOutcome")
+	int32 UnitIndex{};
+
+	/** GRANTED, CONVERTED or GRANTED_OVER_LIMIT. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | GrantOutcome")
+	FString Outcome{};
+
+	/** Set for GRANTED and GRANTED_OVER_LIMIT. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | GrantOutcome")
+	FString EntitlementId{};
+
+	/** Set for CONVERTED: what the copy paid. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | GrantOutcome")
+	FAccelByteModelsOwnershipValue Value{};
+
+	/** Set for CONVERTED: LOOTBOX_OVERRIDE, SOURCE_OVERRIDE or DUPLICATE_VALUE. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | GrantOutcome")
+	FString ValueSource{};
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | GrantOutcome")
+	FString LedgerId{};
+
+	/** Set for CONVERTED: PAID, or FAILED (not paid yet; retry the transaction). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | GrantOutcome")
+	FString PayoutState{};
+
+	/** Set for CONVERTED: the transaction to retry when the payout failed. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | GrantOutcome")
+	FString TransactionId{};
+};
+
+/** A player's ownership of one item. */
+USTRUCT(BlueprintType)
+struct ACCELBYTEUE4SDK_API FAccelByteModelsItemOwnershipStatus
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | ItemOwnershipStatus")
+	FString ItemId{};
+
+	/** -1 means no limit. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | ItemOwnershipStatus")
+	int32 MaxOwnershipPerUser{-1};
+
+	/** Copies the player holds. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | ItemOwnershipStatus")
+	int32 Held{};
+
+	/** Copies the player can still get without conversion. -1 means no limit. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | ItemOwnershipStatus")
+	int32 Remaining{-1};
+};
+
+/** The namespace's ownership limit settings, as the game sees them. */
+USTRUCT(BlueprintType)
+struct ACCELBYTEUE4SDK_API FAccelByteModelsOwnershipLimitConfig
+{
+	GENERATED_BODY()
+
+	/** False means ownership limits are off in the namespace. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | OwnershipLimitConfig")
+	bool Enabled{};
+
+	/** The most loot boxes with limited items a player can open in one action. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Item | Models | OwnershipLimitConfig")
+	int32 MaxLimitedLootBoxUseCount{};
+};
+
+USTRUCT(BlueprintType)
+struct ACCELBYTEUE4SDK_API FAccelByteModelsOrderOwnershipPreviewRequest
+{
+	GENERATED_BODY()
+
+	/** The item or bundle to preview. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Order | Models | OrderOwnershipPreviewRequest")
+	FString ItemId{};
+
+	/** 1 or more. A flexible bundle is always previewed with 1. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Order | Models | OrderOwnershipPreviewRequest")
+	int32 Quantity{1};
+};
+
+USTRUCT(BlueprintType)
+struct ACCELBYTEUE4SDK_API FAccelByteModelsOrderOwnershipPreviewItem
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Order | Models | OrderOwnershipPreviewItem")
+	FString ItemId{};
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Order | Models | OrderOwnershipPreviewItem")
+	int32 Quantity{};
+
+	/** GRANT, or CONVERT when the player is at the item's limit. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Order | Models | OrderOwnershipPreviewItem")
+	FString Outcome{};
+
+	/** Set for CONVERT: what each converted copy pays. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Order | Models | OrderOwnershipPreviewItem")
+	FAccelByteModelsOwnershipValue Value{};
+};
+
+/** What buying an item or bundle would give. Advisory: the order is checked again when it is created. */
+USTRUCT(BlueprintType)
+struct ACCELBYTEUE4SDK_API FAccelByteModelsOrderOwnershipPreview
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Order | Models | OrderOwnershipPreview")
+	FString ItemId{};
+
+	/** True when the order would fail before payment. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Order | Models | OrderOwnershipPreview")
+	bool Blocked{};
+
+	/** Set when blocked: the error the order would return (32179). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Order | Models | OrderOwnershipPreview")
+	int32 ErrorCode{};
+
+	/** Set when blocked. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Order | Models | OrderOwnershipPreview")
+	FString BlockingItemId{};
+
+	/** Set when blocked. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Order | Models | OrderOwnershipPreview")
+	int32 Held{};
+
+	/** Set when blocked. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Order | Models | OrderOwnershipPreview")
+	int32 Remaining{};
+
+	/** One entry per item; empty when blocked. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Order | Models | OrderOwnershipPreview")
+	TArray<FAccelByteModelsOrderOwnershipPreviewItem> Items{};
+};
+
+#pragma endregion OwnershipLimitModelsField
+
 USTRUCT(BlueprintType)
 struct ACCELBYTEUE4SDK_API FAccelByteModelsItemLootBoxConfig
 {
@@ -704,6 +892,9 @@ struct ACCELBYTEUE4SDK_API FAccelByteModelsItemLootBoxConfig
 	int32 RewardCount{};
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Accelbyte | Item | Models | LootBoxConfig")
 	TArray<FAccelByteModelsItemReward> Rewards{};
+	/** True when the box contains items with an ownership limit; such boxes are capped by MaxLimitedLootBoxUseCount. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Accelbyte | Item | Models | LootBoxConfig")
+	bool HasLimitedItems{};
 };
 
 USTRUCT(BlueprintType)
@@ -873,6 +1064,10 @@ struct ACCELBYTEUE4SDK_API FAccelByteModelsItemInfo
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Accelbyte | Item | Models | ItemInfo")
 	bool Flexible{};
+
+	/** The item's ownership limit. MaxOwnershipPerUser stays -1 when the item has no limit. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Accelbyte | Item | Models | ItemInfo")
+	FAccelByteModelsItemOwnershipLimit OwnershipLimit{};
 };
 
 USTRUCT(BlueprintType)
@@ -1193,6 +1388,10 @@ struct ACCELBYTEUE4SDK_API FAccelByteModelsEntitlementInfo
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Accelbyte | Entitlement | Models | EntitlementPagingSlicedResult | EntitlementInfo ")
 	FAccelByteModelsItemLootBoxConfig LootBoxConfig{};
+
+	/** From a loot box open: one entry per copy of a rewarded item that has an ownership limit. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Accelbyte | Entitlement | Models | EntitlementPagingSlicedResult | EntitlementInfo ")
+	TArray<FAccelByteModelsGrantOutcome> GrantOutcomes{};
 };
 
 USTRUCT(BlueprintType)
@@ -2181,6 +2380,10 @@ struct ACCELBYTEUE4SDK_API FAccelByteModelsOrderInfo
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Order | Models | OrderInfo")
 	TArray<FAccelByteModelsDeductionDetail> DeductionDetails{};
+
+	/** Set once the order is FULFILLED: one entry per copy of an item with an ownership limit. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Order | Models | OrderInfo")
+	TArray<FAccelByteModelsGrantOutcome> GrantOutcomes{};
 };
 
 USTRUCT(BlueprintType)
@@ -2852,6 +3055,10 @@ struct ACCELBYTEUE4SDK_API FAccelByteModelsFulfillmentResult
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Fulfillment | Models | FulfillmentResult")
 	TArray<FAccelByteModelsSubscriptionSummary> SubscriptionSummaries{};
+
+	/** One entry per copy of an item with an ownership limit. Paid conversions also appear in CreditSummaries. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AccelByte | Fulfillment | Models | FulfillmentResult")
+	TArray<FAccelByteModelsGrantOutcome> GrantOutcomes{};
 };
 
 #pragma endregion FulfillmentModelsField
@@ -3149,7 +3356,10 @@ struct ACCELBYTEUE4SDK_API FAccelByteModelsItemCriteriaV3
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Accelbyte | Achievements | Models | ItemRequest")
 	int32 Limit{20};
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Accelbyte | Achievements | Models | ItemRequest")
-	TArray<EAccelByteItemListSortBy> SortBy{}; 
+	TArray<EAccelByteItemListSortBy> SortBy{};
+	// When true, the query does not filter by section exclusivity and bSectionExclusive is ignored.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Accelbyte | Achievements | Models | ItemRequest")
+	bool bIgnoreSectionExclusive{};
 };
 
 USTRUCT(BlueprintType)

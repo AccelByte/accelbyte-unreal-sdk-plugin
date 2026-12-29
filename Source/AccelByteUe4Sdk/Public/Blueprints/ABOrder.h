@@ -29,6 +29,8 @@ DECLARE_DYNAMIC_DELEGATE_OneParam(FDArrayModelsOrderHistoryInfoResponse, FArrayM
 
 DECLARE_DYNAMIC_DELEGATE_OneParam(FDAccelByteModelsPreviewOrderResponse, FAccelByteModelsUserPreviewOrderResponse, Response);
 
+DECLARE_DYNAMIC_DELEGATE_OneParam(FDAccelByteModelsOrderOwnershipPreviewResponse, FAccelByteModelsOrderOwnershipPreview, Response);
+
 #pragma endregion 
 
 UCLASS(Blueprintable, BlueprintType)
@@ -56,6 +58,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "AccelByte | Order | Api")
 	void PreviewUserOrder(const FAccelByteModelsUserPreviewOrderRequest& OrderPreviewRequest, const FDAccelByteModelsPreviewOrderResponse& OnSuccess, const FDErrorHandler& OnError);
+
+	UFUNCTION(BlueprintCallable, Category = "AccelByte | Order | Api")
+	void PreviewOrderOwnership(const FAccelByteModelsOrderOwnershipPreviewRequest& PreviewRequest, const FDAccelByteModelsOrderOwnershipPreviewResponse& OnSuccess, const FDErrorHandler& OnError);
 
 private:
 	AccelByte::FApiClientPtr ApiClientPtr;

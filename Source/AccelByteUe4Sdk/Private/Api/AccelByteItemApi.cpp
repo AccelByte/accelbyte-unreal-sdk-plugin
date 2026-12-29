@@ -398,6 +398,54 @@ FAccelByteTaskWPtr Item::GetItemMappings(EAccelBytePlatformMapping Platform
 	return HttpClient.ApiRequest(TEXT("GET"), Url, QueryParams, FString(), OnSuccessInternal, OnError);
 }
 
+FAccelByteTaskWPtr Item::GetItemOwnershipStatus(TArray<FString> const& ItemIds
+	, THandler<TArray<FAccelByteModelsItemOwnershipStatus>> const& OnSuccess
+	, FErrorHandler const& OnError)
+{
+	FReport::Log(FString(__FUNCTION__));
+
+	if (CredentialsRef->GetNamespace().IsEmpty() || CredentialsRef->GetUserId().IsEmpty())
+	{
+		OnError.ExecuteIfBound(static_cast<int32>(ErrorCodes::IsNotLoggedIn), TEXT("Not logged in, Namespace or UserId is empty."));
+		return nullptr;
+	}
+
+	if (ItemIds.Num() == 0)
+	{
+		OnError.ExecuteIfBound(static_cast<int32>(ErrorCodes::InvalidRequest), TEXT("Invalid request, ItemIds can not be empty."));
+		return nullptr;
+	}
+
+	const FString Url = FString::Printf(TEXT("%s/public/namespaces/%s/users/%s/items/ownershipStatus")
+		, *SettingsRef.PlatformServerUrl
+		, *FGenericPlatformHttp::UrlEncode(CredentialsRef->GetNamespace())
+		, *FGenericPlatformHttp::UrlEncode(CredentialsRef->GetUserId()));
+
+	const TMultiMap<FString, FString> QueryParams = {
+		{ TEXT("itemIds"), FString::Join(ItemIds, TEXT(",")) },
+	};
+
+	return HttpClient.ApiRequest(TEXT("GET"), Url, QueryParams, FString(), OnSuccess, OnError);
+}
+
+FAccelByteTaskWPtr Item::GetOwnershipLimitConfig(THandler<FAccelByteModelsOwnershipLimitConfig> const& OnSuccess
+	, FErrorHandler const& OnError)
+{
+	FReport::Log(FString(__FUNCTION__));
+
+	if (CredentialsRef->GetNamespace().IsEmpty())
+	{
+		OnError.ExecuteIfBound(static_cast<int32>(ErrorCodes::IsNotLoggedIn), TEXT("Not logged in, Namespace is empty due to failed login."));
+		return nullptr;
+	}
+
+	const FString Url = FString::Printf(TEXT("%s/public/namespaces/%s/ownershipLimit/config")
+		, *SettingsRef.PlatformServerUrl
+		, *FGenericPlatformHttp::UrlEncode(CredentialsRef->GetNamespace()));
+
+	return HttpClient.ApiRequest(TEXT("GET"), Url, {}, FString(), OnSuccess, OnError);
+}
+
 FString Item::ConvertPlatformMappingToString(EAccelBytePlatformMapping Platform)
 {
 	switch (Platform)

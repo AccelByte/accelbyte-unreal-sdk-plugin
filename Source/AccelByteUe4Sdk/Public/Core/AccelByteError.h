@@ -235,6 +235,7 @@ namespace AccelByte
 		EntitlementUseCountIsInsufficientException,
 		PermanentItemAlreadyOwned,
 		EntitlementOutOfTimeRangeException,
+		LimitedLootBoxUseCountExceededException = 31186,
 		EntitlementIdInvalidFormatException = 20002,
 		//
 		DistributionReceiverNotFoundException = 31241,
@@ -253,6 +254,11 @@ namespace AccelByte
 		ExceedItemMaxCountPerUserException,
 		ExceedItemMaxCountException,
 		OrderNotCancelableException,
+		ItemOwnershipLimitExceededException = 32179,
+		//
+		//Fulfillment Error Code List
+		//
+		OwnershipPayoutFailedException = 38173,
 		//
 		//Payment Error Code List
 		//

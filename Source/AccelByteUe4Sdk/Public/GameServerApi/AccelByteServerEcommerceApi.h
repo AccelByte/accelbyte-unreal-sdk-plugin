@@ -341,10 +341,12 @@ public:
 	/**
 	 * @brief Query items by criteria within a store, endpoint version 2.
 	 *
-	 * @param ItemCriteria Struct of item criteria, FAccelByteModelsItemCriteriaV3
-	 * @param OnSuccess This will be called when the operation succeeded. The result is const FAccelByteModelsItemPagingSlicedResult&.
+	 * @param ItemCriteria Struct of item criteria, FAccelByteModelsItemCriteriaV3. By default the query sends
+	 * sectionExclusive=false, so only items that are not section-exclusive are returned; set bSectionExclusive
+	 * to get only section-exclusive items, or bIgnoreSectionExclusive to get both.
+	 * @param OnSuccess This will be called when the operation succeeded. The result is const FAccelByteModelsItemPagingSlicedResultV2&.
 	 * @param OnError This will be called when the operation fails.
-	 * 
+	 *
 	 * @return AccelByteTask object to track and cancel the ongoing API operation.
 	 */
 	FAccelByteTaskWPtr QueryItemsByCriteriaV2(FAccelByteModelsItemCriteriaV3 const& ItemCriteria

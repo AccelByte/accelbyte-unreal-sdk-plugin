@@ -26,8 +26,25 @@ namespace AccelByte
 	{
 		if (!bUseSharedCredentials)
 		{
-			ServerCredentialsRef->Shutdown();
-			HttpRef->Shutdown();
+			// Same as ~FApiClient: off the game thread the scheduler's Shutdown() shuts down the engine-wide FHttpManager.
+			const bool bShouldExecuteImmediately = IsInGameThread() || !FTaskGraphInterface::IsRunning();
+			if (bShouldExecuteImmediately)
+			{
+				ServerCredentialsRef->Shutdown();
+				HttpRef->Shutdown();
+			}
+			else
+			{
+				FFunctionGraphTask::CreateAndDispatchWhenReady(
+					[Credentials = ServerCredentialsRef, HttpScheduler = HttpRef]()
+					{
+						Credentials->Shutdown();
+						HttpScheduler->Shutdown();
+					}
+					, TStatId()
+					, nullptr
+					, ENamedThreads::GameThread);
+			}
 		}
 	}
 

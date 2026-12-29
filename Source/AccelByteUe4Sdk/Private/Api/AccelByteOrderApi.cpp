@@ -158,6 +158,26 @@ FAccelByteTaskWPtr Order::PreviewUserOrder(FAccelByteModelsUserPreviewOrderReque
 
 	return HttpClient.ApiRequest(TEXT("POST"), Url, {}, PreviewOrderRequest, OnSuccess, OnError);
 }
+
+FAccelByteTaskWPtr Order::PreviewOrderOwnership(FAccelByteModelsOrderOwnershipPreviewRequest const& PreviewRequest
+	, THandler<FAccelByteModelsOrderOwnershipPreview> const& OnSuccess
+	, FErrorHandler const& OnError)
+{
+	FReport::Log(FString(__FUNCTION__));
+
+	if (PreviewRequest.ItemId.IsEmpty())
+	{
+		OnError.ExecuteIfBound(static_cast<int32>(ErrorCodes::InvalidRequest), TEXT("Invalid request, ItemId can not be empty."));
+		return nullptr;
+	}
+
+	const FString Url = FString::Printf(TEXT("%s/public/namespaces/%s/users/%s/orders/preview")
+		, *SettingsRef.PlatformServerUrl
+		, *FGenericPlatformHttp::UrlEncode(CredentialsRef->GetNamespace())
+		, *FGenericPlatformHttp::UrlEncode(CredentialsRef->GetUserId()));
+
+	return HttpClient.ApiRequest(TEXT("POST"), Url, {}, PreviewRequest, OnSuccess, OnError);
+}
 	
 } // Namespace Api
 } // Namespace AccelByte

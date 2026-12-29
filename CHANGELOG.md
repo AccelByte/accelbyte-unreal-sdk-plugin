@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [standard-version] for commit guidelines.
 
+## [28.15.0] (2026-12-29)
+
+
+### Features
+
+* **ecommerce:** add bIgnoreSectionExclusive to query items regardless of section exclusivity 
+* **ecommerce:** add item ownership limit models, ownership status, ownership settings and order ownership preview APIs 
+
+
+### Bug Fixes
+
+* add Android to the plugin platform allow list (AAX-4338) 
+* **core:** FServerApiClient shuts its scheduler down on the game thread, like FApiClient, instead of shutting down the engine-wide FHttpManager from a worker 
+
+
+### Documentations
+
+* **readme:** add UE 5.9 to the supported engine matrix (AAX-3466) 
+
 ### [28.14.1] (2026-12-16)
 
 

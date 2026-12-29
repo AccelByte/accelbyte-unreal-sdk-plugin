@@ -135,6 +135,22 @@ public:
 		, THandler<FAccelByteModelsUserPreviewOrderResponse> const& OnSuccess
 		, FErrorHandler const& OnError);
 
+	/**
+	 * @brief Preview what buying an item or bundle would give, given the items' ownership limits: whether the
+	 * order would be blocked, and which bundled items would be granted or converted.
+	 * The preview is advisory: the order is checked again when it is created, so CreateNewOrder can still fail
+	 * with ErrorCodes::ItemOwnershipLimitExceededException.
+	 *
+	 * @param PreviewRequest The item or bundle and the quantity.
+	 * @param OnSuccess This will be called when the operation succeeded. The result is FAccelByteModelsOrderOwnershipPreview.
+	 * @param OnError This will be called when the operation failed.
+	 *
+	 * @return AccelByteTask object to track and cancel the ongoing API operation.
+	 */
+	FAccelByteTaskWPtr PreviewOrderOwnership(FAccelByteModelsOrderOwnershipPreviewRequest const& PreviewRequest
+		, THandler<FAccelByteModelsOrderOwnershipPreview> const& OnSuccess
+		, FErrorHandler const& OnError);
+
 private:
 	Order() = delete;
 	Order(Order const&) = delete;

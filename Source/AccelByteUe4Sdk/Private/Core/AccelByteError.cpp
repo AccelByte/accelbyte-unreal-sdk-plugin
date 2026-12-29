@@ -163,6 +163,7 @@ namespace AccelByte
 		{ static_cast<int32>(ErrorCodes::EntitlementUseCountIsInsufficientException), TEXT("errors.net.accelbyte.platform.entitlement.use_count_is_insufficient") },
 		{ static_cast<int32>(ErrorCodes::PermanentItemAlreadyOwned), TEXT("errors.net.accelbyte.platform.entitlement.permanent_item_already_owned") },
 		{ static_cast<int32>(ErrorCodes::EntitlementOutOfTimeRangeException), TEXT("errors.net.accelbyte.platform.entitlement.out_of_time_range") },
+		{ static_cast<int32>(ErrorCodes::LimitedLootBoxUseCountExceededException), TEXT("errors.net.accelbyte.platform.entitlement.limited_lootbox_use_count_exceeded") },
 		//
 		{ static_cast<int32>(ErrorCodes::DistributionReceiverNotFoundException), TEXT("errors.net.accelbyte.platform.entitlement.distribution_receiver_not_found") },
 		{ static_cast<int32>(ErrorCodes::DistributionReceiverAlreadyExistsException), TEXT("errors.net.accelbyte.platform.entitlement.distribution_receiver_already_exists") },
@@ -181,6 +182,11 @@ namespace AccelByte
 		{ static_cast<int32>(ErrorCodes::ExceedItemMaxCountPerUserException), TEXT("errors.net.accelbyte.platform.order.exceed_item_max_count_per_user") },
 		{ static_cast<int32>(ErrorCodes::ExceedItemMaxCountException), TEXT("errors.net.accelbyte.platform.order.exceed_item_max_count") },
 		{ static_cast<int32>(ErrorCodes::OrderNotCancelableException), TEXT("errors.net.accelbyte.platform.order.order_not_cancalable") },
+		{ static_cast<int32>(ErrorCodes::ItemOwnershipLimitExceededException), TEXT("errors.net.accelbyte.platform.order.item_ownership_limit_exceeded") },
+		//
+		//Fulfillment Error Code List
+		//
+		{ static_cast<int32>(ErrorCodes::OwnershipPayoutFailedException), TEXT("errors.net.accelbyte.platform.fulfillment.ownership_payout_failed") },
 		//
 		//Payment Error Code List
 		//

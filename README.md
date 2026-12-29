@@ -22,6 +22,7 @@ recent [release](https://github.com/AccelByte/accelbyte-unreal-sdk-plugin/releas
 | 5.6           | `28.1.0` – latest (Beta until `28.5.1`)   |
 | 5.7           | `28.5.1` – latest (Beta until `28.9.0`)   |
 | 5.8           | `28.9.0` – latest                         |
+| 5.9           | `28.14.1` – latest                        |
 
 ## Documentation
 The setup and implementation guideline are available in [our portal](https://docs.accelbyte.io/gaming-services/getting-started/setup-game-sdk/unreal-sdk/).

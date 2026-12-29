@@ -706,11 +706,15 @@ FAccelByteTaskWPtr ServerEcommerce::QueryItemsByCriteriaV2(FAccelByteModelsItemC
 		{ TEXT("region"), ItemCriteria.Region },
 		{ TEXT("targetNamespace"), ItemCriteria.TargetNamespace },
 		{ TEXT("itemName"), ItemCriteria.ItemName },
-		{ TEXT("sectionExclusive"), ItemCriteria.bSectionExclusive ? TEXT("true") : TEXT("false") },
 		{ TEXT("offset"), ItemCriteria.Offset > 0 ? FString::FromInt(ItemCriteria.Offset) : TEXT("") },
 		{ TEXT("limit"), ItemCriteria.Limit > 0 ? FString::FromInt(ItemCriteria.Limit) : TEXT("") },
 		{ TEXT("sortBy"), FString::Join(SortByStringArray, TEXT(","))  },
 	};
+
+	if (!ItemCriteria.bIgnoreSectionExclusive)
+	{
+		QueryParams.Add(TEXT("sectionExclusive"), ItemCriteria.bSectionExclusive ? TEXT("true") : TEXT("false"));
+	}
  
 	if (ItemCriteria.AvailableDate != 0)
 	{
